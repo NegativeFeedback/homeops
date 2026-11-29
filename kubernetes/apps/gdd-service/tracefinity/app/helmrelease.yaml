@@ -41,7 +41,7 @@ spec:
           app:
             image:
               repository: ghcr.io/tracefinity/tracefinity
-              tag: 0.11.0@sha256:e130a29210fca67a733134607be6ff831d126c5bcc301dd1065e49692fca8ab2
+              tag: 0.11.2@sha256:29ec6f909d25c3648f3b315b67ed059981c8ae1ebaf82bf6051437f5fe99b1d4
             env:
               TZ: America/Chicago
               # Local CPU tracing; prefer BiRefNet Lite, fall back to IS-Net
