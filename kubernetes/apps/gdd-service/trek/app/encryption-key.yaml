@@ -1,0 +1,33 @@
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: trek-encryption-key
+  namespace: gdd-service
+spec:
+  length: 64
+  digits: 20
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: trek-encryption-key
+  namespace: gdd-service
+spec:
+  refreshInterval: "0" # generate once; rotating breaks every encrypted value in the DB
+  target:
+    name: trek-encryption-key
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        ENCRYPTION_KEY: "{{ .password | toString }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: trek-encryption-key

@@ -53,6 +53,7 @@ resources:
   - ./stash-fileflows-sync/ks.yaml
   - ./linkwarden/ks.yaml
   - ./meshmonitor/ks.yaml
+  - ./trek/ks.yaml
 
 patches:
   - patch: |-
