@@ -32,7 +32,7 @@ spec:
               PORT: &port 3000
               LOG_LEVEL: info
               APP_URL: https://trek.access.gddnet.io
-              TRUST_PROXY: "true"
+              TRUST_PROXY: "1" # hop count, not a bool (NetBird reverse proxy)
               OIDC_ISSUER: https://sso.gddnet.io/application/o/trek/
               OIDC_DISPLAY_NAME: Authentik
               OIDC_ONLY: "true"
