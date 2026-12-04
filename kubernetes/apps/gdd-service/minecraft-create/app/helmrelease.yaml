@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/itzg/minecraft-server
-              tag: java17@sha256:83c9c85e560dbc1f2c92056e0d2c12634808d146ef0f43c121bebb96066c5edd
+              tag: java17@sha256:1fcadbeed161c2d3ede0893c39301055000264d39f8cb02f35b530cfc33e008e
             envFrom:
               - secretRef:
                   name: minecraft-rcon
