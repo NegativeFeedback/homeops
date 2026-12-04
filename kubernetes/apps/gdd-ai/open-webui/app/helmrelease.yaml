@@ -21,7 +21,7 @@ spec:
       open-webui:
         annotations:
           reloader.stakater.com/auto: "true"
-        strategy: RollingUpdate
+        strategy: Recreate  # RWO data PVC: two pods can't attach it at once
         containers:
           app:
             image:

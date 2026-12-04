@@ -35,3 +35,15 @@ spec:
           - open-webui
           - hermes-agent
           - graphiti-mcp
+  containerOverride:
+    # The injected client sets no user, so it inherits the pod's runAsUser/runAsNonRoot.
+    # Open WebUI runs as 1000, and then the client can't create wt0 ("error creating tun
+    # device: operation not permitted"). Run it as root with the operator's default caps.
+    securityContext:
+      runAsUser: 0
+      runAsGroup: 0
+      runAsNonRoot: false
+      privileged: true
+      readOnlyRootFilesystem: true
+      capabilities:
+        add: ["NET_ADMIN", "SYS_RESOURCE", "SYS_ADMIN"]
