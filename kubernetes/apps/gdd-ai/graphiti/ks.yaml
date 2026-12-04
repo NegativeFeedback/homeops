@@ -1,0 +1,66 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+# FalkorDB: graph store behind Graphiti memory (backed up by volsync).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app falkordb
+  namespace: &namespace gdd-ai
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/volsync
+  interval: 1h
+  path: ./kubernetes/apps/gdd-ai/graphiti/falkordb
+  postBuild:
+    substitute:
+      APP: *app
+      NS: *namespace
+      VOLSYNC_CAPACITY: 10Gi
+      VOLSYNC_MOVER_FS_GROUP: "1000"
+      VOLSYNC_MOVER_GROUP: "1000"
+      VOLSYNC_MOVER_USER: "1000"
+      VOLSYNC_SCHEDULE_B2: '45 4 * * 4'
+      VOLSYNC_SCHEDULE_LOCAL: '45 2 * * *'
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: false
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+# Graphiti MCP: shared long-term memory (temporal knowledge graph) for Open WebUI, Hermes
+# and anything else that speaks MCP. Its own model calls go through the NetBird Agent Network.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app graphiti-mcp
+  namespace: &namespace gdd-ai
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: falkordb
+    - name: agent-network
+  interval: 1h
+  path: ./kubernetes/apps/gdd-ai/graphiti/mcp
+  postBuild:
+    substitute:
+      APP: *app
+      NS: *namespace
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: false

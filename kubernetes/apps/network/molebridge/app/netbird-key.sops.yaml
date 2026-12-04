@@ -1,0 +1,22 @@
+# NetBird setup key for edge.gddnet.io (one-off, auto-group exit-nodes).
+apiVersion: v1
+kind: Secret
+metadata:
+    name: molebridge-netbird
+stringData:
+    NB_SETUP_KEY: ENC[AES256_GCM,data:fOUEg7pD81s9/NogOIP4nXVltinTFbWjfjPD3bVQE7k6DbHy,iv:UPMOxgr/HM2H5GQLm/7ZpQygQ5YS2e27h4gS6+por5Y=,tag:M1YsXO6p5dMbF73THZemfw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhaExaY2VwS2l4c3U2cisz
+            VVo3WElSNTdZY1F5c0k4bFljOU4wOStWOVFnCmY0N0gyKzFnV3cyRXJ4LzdVYitR
+            cTVXVzA1TU5UaUdLcVhGYlZRVDdKS1EKLS0tIHJpMHVjQ1ZaRGlhbjVSOWlUa1Yw
+            N0V6eGZzbjdlMHJ0TnZUaE1obkRMQWcKss7voVh7V+8wRl2UHH9WZkE8vanqqT73
+            qfIbyDpizPlrdDVs2VC7PyvtcsB+GHWSbvE4CEHvupg+2PEGIEFWWw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1p8c94xufr4jgnwt67nagw4n0cwycvyqn66f38yn4tv434edcv43qa3ns3y
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-04T07:59:05Z"
+    mac: ENC[AES256_GCM,data:EBCl9dFb+Sm+GYKnCHqL3fUXs+g9OjEgcLCMSm8aIjZoXwSV8om70hakjbrQGZUrK3BGxUS5oLlIny0MLiNorCXZiUzi80ubBiRuThqSYtQK0PzI8qA8NSQ96IkHTmKO96IIU4Zt5Jgs921ewK8tWLP16VmC6mLhu90K7b1Hpmc=,iv:ThxLAHwpeCQ/1uMVvSHZqJWAiayrm9ZYWs1Vd/jzQaA=,tag:6N6v/sD5el5zcBcb1bcgOw==,type:str]
+    version: 3.13.3

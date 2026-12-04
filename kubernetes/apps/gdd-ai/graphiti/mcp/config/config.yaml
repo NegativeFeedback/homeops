@@ -1,0 +1,59 @@
+# Graphiti MCP server config (mounted at /config/config.yaml).
+# Endpoints and keys come from env (LLM__PROVIDERS__OPENAI__* / EMBEDDER__PROVIDERS__OPENAI__*,
+# see helmrelease.yaml), which override this file: extraction -> local vLLM directly,
+# embeddings -> NetBird Agent Network (authorised by the pod's NetBird sidecar, group ai-agents).
+# NOTE: Flux post-build substitution runs over this file: no dollar-brace variables.
+
+server:
+  transport: http
+  host: 0.0.0.0
+  port: 8000
+
+llm:
+  provider: openai          # OpenAI-compatible client -> Agent Network
+  # Entity extraction runs on every memory write, on the local vLLM (direct, see helmrelease).
+  model: CyberStrike-OffSec-35B
+  max_tokens: 8192
+  # Schema-in-prompt JSON: works with vLLM and Anthropic models alike.
+  structured_output_mode: json_object
+
+embedder:
+  provider: openai
+  # Served by the "Opencode go" provider in the Agent Network. Changing model or dimensions
+  # later means clearing the graph (existing vectors won't match).
+  model: text-embedding-3-small
+  dimensions: 1536
+
+database:
+  provider: falkordb
+  providers:
+    falkordb:
+      uri: redis://falkordb.gdd-ai.svc.cluster.local:6379
+      database: memory
+
+graphiti:
+  # Default namespace when a client doesn't pass group_id. Use one group_id per project
+  # (e.g. "homeops", "keepit") so project memories stay separate; "main" = personal/global.
+  group_id: main
+  user_id: owner
+  entity_types:
+    - name: "Preference"
+      description: "User preferences, choices, opinions, or selections (PRIORITIZE over most other types except User/Assistant)"
+    - name: "Requirement"
+      description: "Specific needs, features, or functionality that must be fulfilled"
+    - name: "Procedure"
+      description: "Standard operating procedures and sequential instructions"
+    - name: "Location"
+      description: "Physical or virtual places where activities occur"
+    - name: "Event"
+      description: "Time-bound activities, occurrences, or experiences"
+    - name: "Organization"
+      description: "Companies, institutions, groups, or formal entities"
+    - name: "Document"
+      description: "Information content in various forms (books, articles, reports, etc.)"
+    - name: "Topic"
+      description: "Subject of conversation, interest, or knowledge domain (use as last resort)"
+    - name: "Person"
+      description: "An individual human referenced in the content"
+    - name: "Object"
+      description: "Physical items, tools, devices, or possessions (use as last resort)"

@@ -8,7 +8,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: open-webui
   ingress:
-    # Allow tailscale ingress proxy-group to reach the app
+    # NetBird router (network ns) forwards peer / reverse-proxy traffic to the app
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
@@ -33,6 +33,32 @@ spec:
         - ports:
             - port: "8000"
               protocol: TCP
+    # Shared memory (Graphiti MCP) and Hermes Agent's OpenAI-compatible API
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gdd-ai
+            k8s:app.kubernetes.io/name: graphiti-mcp
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gdd-ai
+            k8s:app.kubernetes.io/name: hermes-agent
+      toPorts:
+        - ports:
+            - port: "8642"
+              protocol: TCP
+    # NetBird sidecar (Agent Network): WireGuard / STUN to peers and relays.
+    # Management, signal and relay over TLS are covered by the 443 rule below.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "1"
+              endPort: 65535
+              protocol: UDP
     # Internet egress for model downloads and updates
     - toEntities:
         - world

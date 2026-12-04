@@ -42,6 +42,15 @@ spec:
                   chown 1000:1000 "$d"
                   chmod 0700 "$d"
                 done
+                # NetBird's saved config wins over NB_MANAGEMENT_URL. A peer still enrolled on
+                # another management server (the old access.gddnet.io) never reconnects, so drop
+                # that enrollment and let the setup key register the peer on edge.gddnet.io.
+                # No-op once the saved config already points at edge.
+                cfg=/var/lib/netbird/default.json
+                if [ -f "$cfg" ] && ! grep -q '"edge.gddnet.io:443"' "$cfg"; then
+                  echo "netbird config enrolled elsewhere; resetting for edge.gddnet.io"
+                  rm -f "$cfg" /var/lib/netbird/active_profile.json /var/lib/netbird/state.json
+                fi
             securityContext:
               privileged: true
               runAsUser: 0
@@ -65,6 +74,8 @@ spec:
               NB_HOSTNAME: molebridge-exit
               NB_MANAGEMENT_URL: https://edge.gddnet.io
               NB_LOG_LEVEL: info
+              # Log to stdout only; the file log filled its 16Mi tmpfs and spammed errors.
+              NB_LOG_FILE: console
               NB_DISABLE_DNS: "true"
               NB_DISABLE_USERSPACE_ROUTING: "true"
               NB_EXTRA_IFACE_BLACKLIST: pia
@@ -73,7 +84,7 @@ spec:
               NB_SETUP_KEY:
                 valueFrom:
                   secretKeyRef:
-                    name: molebridge-secret
+                    name: molebridge-netbird
                     key: NB_SETUP_KEY
             probes:
               liveness:
@@ -192,6 +203,8 @@ spec:
         storageClass: ceph-block
         advancedMounts:
           molebridge:
+            init:
+              - path: /var/lib/netbird
             exit:
               - path: /var/lib/netbird
       tunnel:

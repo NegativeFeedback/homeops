@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./netbird.yaml
+configMapGenerator:
+  # The one place the gateway URL lives. Consumers read AGENT_NETWORK_URL from this ConfigMap.
+  # Value = NetBird dashboard -> Agent Network -> Connect -> endpoint.
+  - name: agent-network
+    literals:
+      - AGENT_NETWORK_URL=https://kindly-azure.edge.gddnet.io
+generatorOptions:
+  disableNameSuffixHash: true

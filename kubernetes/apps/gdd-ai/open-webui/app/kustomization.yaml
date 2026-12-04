@@ -5,6 +5,6 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./secret.yaml
-  - ./ingress.yaml
+  - ./authentik.yaml
   - ./netpol.yaml
   - ./netbird.yaml

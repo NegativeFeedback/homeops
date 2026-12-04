@@ -1,0 +1,37 @@
+---
+# The Agent Network identifies callers by the NetBird peer they connect from (tunnel IP ->
+# peer -> groups), not by API keys. Pods have no NetBird identity of their own: the
+# operator's NetworkRouter only exposes services *to* peers. So every pod that calls the
+# gateway gets a NetBird sidecar (same pattern as observability/grafana) and joins as an
+# ephemeral peer in the `ai-agents` group. That group is managed in NetBird directly (not
+# by Flux) and is a source group on the "AI stack" Agent Network policy.
+#
+# `ai-agents` is deliberately in no Access Control policy, so the sidecar peers get no
+# routes to cluster CIDRs and don't change how the pods reach in-cluster services.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/netbird.io/setupkey_v1alpha1.json
+apiVersion: netbird.io/v1alpha1
+kind: SetupKey
+metadata:
+  name: ai-agents
+spec:
+  name: gdd-ai-agents
+  ephemeral: true
+  autoGroups:
+    - name: ai-agents
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/netbird.io/sidecarprofile_v1alpha1.json
+apiVersion: netbird.io/v1alpha1
+kind: SidecarProfile
+metadata:
+  name: ai-agents
+spec:
+  setupKeyRef:
+    name: ai-agents
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - open-webui
+          - hermes-agent
+          - graphiti-mcp

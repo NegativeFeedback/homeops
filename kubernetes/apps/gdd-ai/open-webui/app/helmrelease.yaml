@@ -29,11 +29,38 @@ spec:
               tag: main
             env:
               TZ: America/Chicago
+              WEBUI_URL: https://open-webui.access.gddnet.io
+              OPENID_REDIRECT_URI: https://open-webui.access.gddnet.io/oauth/oidc/callback
               ENABLE_OLLAMA_API: "false"
               ENABLE_OPENAI_API: "true"
-              OPENAI_API_BASE_URL: http://vllm.gdd-ai.svc.cluster.local:8000/v1
-              OPENAI_API_KEY: "vllm-local-no-auth"
+              # Model connections, ';'-separated and index-matched with OPENAI_API_KEYS:
+              #   1. vLLM, direct (local GPU, unchanged)
+              #   2. NetBird Agent Network (Claude etc.). The pod's NetBird sidecar (group
+              #      ai-agents) is what authorises it; the key is an ignored placeholder.
+              #   3. Hermes Agent, as the "hermes-agent" model
+              AGENT_NETWORK_URL:
+                valueFrom:
+                  configMapKeyRef:
+                    name: agent-network
+                    key: AGENT_NETWORK_URL
+              HERMES_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: hermes-agent-secret
+                    key: API_SERVER_KEY
+              OPENAI_API_BASE_URLS: >-
+                http://vllm.gdd-ai.svc.cluster.local:8000/v1;$(AGENT_NETWORK_URL)/v1;http://hermes-agent.gdd-ai.svc.cluster.local:8642/v1
+              OPENAI_API_KEYS: vllm-local-no-auth;not-needed;$(HERMES_API_KEY)
               DEFAULT_MODELS: CyberStrike-OffSec-35B
+              # Projects = folders (system prompt + knowledge + chats); per-user memories
+              ENABLE_FOLDERS: "true"
+              ENABLE_MEMORIES: "true"
+              # Shared long-term memory (Graphiti MCP), same graph Hermes uses.
+              # Admin-only (no access_grants). Seeds the connection; edits in Admin > Tools persist.
+              TOOL_SERVER_CONNECTIONS: >-
+                [{"type":"mcp","url":"http://graphiti-mcp.gdd-ai.svc.cluster.local:8000/mcp/","auth_type":"none","key":"",
+                "info":{"id":"memory","name":"Memory (Graphiti)","description":"Shared long-term memory; pass group_id per project"},
+                "config":{"enable":true}}]
               WEBUI_SECRET_KEY:
                 valueFrom:
                   secretKeyRef:
@@ -69,6 +96,13 @@ spec:
               limits:
                 memory: 2Gi
     defaultPodOptions:
+      # The gateway is a private NetBird service: it only accepts requests arriving over the
+      # tunnel. The injected NetBird sidecar doesn't change DNS for the app containers, so pin
+      # the endpoint to the proxy's NetBird IP (what peers' NetBird DNS returns). The pod shares
+      # one netns, so this traffic leaves via the sidecar's wt0. Update if the proxy re-enrolls.
+      hostAliases:
+        - ip: 100.95.234.201
+          hostnames: ["kindly-azure.edge.gddnet.io"]
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

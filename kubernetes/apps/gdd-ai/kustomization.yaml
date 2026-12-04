@@ -6,7 +6,10 @@ namespace: gdd-ai
 components:
   - ../../components/common
 resources:
+  - ./agent-network/ks.yaml
   - ./comfyui/ks.yaml
+  - ./graphiti/ks.yaml
+  - ./hermes-agent/ks.yaml
   - ./open-webui/ks.yaml
   - ./vllm/ks.yaml
 

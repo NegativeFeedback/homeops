@@ -1,0 +1,34 @@
+# Hermes Agent config. Copied over /opt/data/config.yaml on every pod start, so Git is the
+# source of truth; Hermes fills in defaults for everything not set here.
+# Escaped $${VAR} becomes ${VAR} after Flux substitution, which Hermes expands from the pod env.
+
+# Inference: local vLLM, directly (tool calling is enabled there). To use a cloud model
+# instead, set base_url to $${AGENT_NETWORK_URL}/v1 and api_key to not-needed (the pod's
+# NetBird sidecar authorises it), and default to a model the Agent Network lists.
+model:
+  provider: custom
+  default: CyberStrike-OffSec-35B
+  base_url: http://vllm.gdd-ai.svc.cluster.local:8000/v1
+  api_key: vllm-local-no-auth
+
+terminal:
+  backend: local                  # commands run inside this pod, as the hermes user
+  cwd: /opt/data/home
+  timeout: 180
+
+memory:
+  memory_enabled: true            # Hermes' own notes (in /opt/data/memories)
+  user_profile_enabled: true
+
+agent:
+  max_turns: 100
+
+# MCP servers, connected directly. Add more here (tokens go in hermes-agent-secret).
+mcp_servers:
+  # Shared long-term memory: the same graph Open WebUI uses. Pass a group_id per project.
+  memory:
+    url: http://graphiti-mcp.gdd-ai.svc.cluster.local:8000/mcp/
+  homeassistant:
+    url: http://homeassistant.gdd-jarvis.svc.cluster.local:8123/api/mcp
+    headers:
+      Authorization: "Bearer $${HASS_MCP_TOKEN}"

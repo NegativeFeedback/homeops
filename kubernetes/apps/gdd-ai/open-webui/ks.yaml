@@ -9,6 +9,9 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
+  dependsOn:
+    - name: agent-network   # agent-network ConfigMap + NetBird sidecar profile
+    - name: hermes-agent    # hermes-agent-secret (Hermes API key)
   decryption:
     provider: sops
     secretRef:

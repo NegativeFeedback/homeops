@@ -1,0 +1,136 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: hermes-agent
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      hermes-agent:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        strategy: Recreate
+        initContainers:
+          seed-config:
+            image:
+              repository: docker.io/library/busybox
+              tag: "1.37"
+            command: ["/bin/sh", "-c"]
+            args:
+              - |
+                set -e
+                mkdir -p /opt/data/home
+                cp /seed/config.yaml /opt/data/config.yaml
+                chmod 600 /opt/data/config.yaml
+                echo "seeded /opt/data/config.yaml"
+            securityContext:
+              runAsUser: 10000
+              runAsGroup: 10000
+        containers:
+          app:
+            image:
+              repository: docker.io/nousresearch/hermes-agent
+              tag: v0.23.6
+            args: ["gateway", "run"]
+            env:
+              TZ: America/Chicago
+              # OpenAI-compatible API: Open WebUI lists Hermes as the "hermes-agent" model
+              API_SERVER_ENABLED: "true"
+              API_SERVER_HOST: 0.0.0.0
+              API_SERVER_PORT: "8642"
+              API_SERVER_MODEL_NAME: hermes-agent
+              API_SERVER_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: hermes-agent-secret
+                    key: API_SERVER_KEY
+              # Read by config.yaml
+              AGENT_NETWORK_URL:
+                valueFrom:
+                  configMapKeyRef:
+                    name: agent-network
+                    key: AGENT_NETWORK_URL
+              HASS_MCP_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: hermes-agent-secret
+                    key: HASS_MCP_TOKEN
+              HERMES_UID: "10000"
+              HERMES_GID: "10000"
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8642
+                  periodSeconds: 10
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+            # The image's entrypoint starts as root (s6 supervision) and drops to UID 10000.
+            resources:
+              requests:
+                cpu: 200m
+                memory: 512Mi
+              limits:
+                memory: 4Gi
+    defaultPodOptions:
+      # The gateway is a private NetBird service: it only accepts requests arriving over the
+      # tunnel. The injected NetBird sidecar doesn't change DNS for the app containers, so pin
+      # the endpoint to the proxy's NetBird IP (what peers' NetBird DNS returns). The pod shares
+      # one netns, so this traffic leaves via the sidecar's wt0. Update if the proxy re-enrolls.
+      hostAliases:
+        - ip: 100.95.234.201
+          hostnames: ["kindly-azure.edge.gddnet.io"]
+      securityContext:
+        fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    persistence:
+      data:
+        existingClaim: hermes-agent
+        globalMounts:
+          - path: /opt/data
+      seed:
+        type: configMap
+        name: hermes-agent-config
+        advancedMounts:
+          hermes-agent:
+            seed-config:
+              - path: /seed
+                readOnly: true
