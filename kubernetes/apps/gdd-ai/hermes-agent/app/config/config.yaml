@@ -1,6 +1,7 @@
 # Hermes Agent config. Copied over /opt/data/config.yaml on every pod start, so Git is the
 # source of truth; Hermes fills in defaults for everything not set here.
-# Escaped $${VAR} becomes ${VAR} after Flux substitution, which Hermes expands from the pod env.
+# Variables are written with a doubled dollar sign: Flux turns that into a single one, which
+# Hermes then expands from the pod env. A single dollar + brace here breaks Flux (strict mode).
 
 # Inference: local vLLM, directly (tool calling is enabled there). To use a cloud model
 # instead, set base_url to $${AGENT_NETWORK_URL}/v1 and api_key to not-needed (the pod's
