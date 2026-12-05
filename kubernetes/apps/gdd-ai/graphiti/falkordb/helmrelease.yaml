@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: docker.io/falkordb/falkordb
-              tag: v4.22.6
+              tag: 6.2.1
             env:
               TZ: America/Chicago
               BROWSER: "0"
