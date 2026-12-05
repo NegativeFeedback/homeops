@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./secret.sops.yaml
+  - ./netpol.yaml
 configMapGenerator:
   - name: hermes-agent-config
     files:

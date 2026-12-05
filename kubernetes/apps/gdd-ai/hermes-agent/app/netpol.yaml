@@ -1,0 +1,74 @@
+---
+# Hermes runs an unsandboxed terminal and holds a Home Assistant token, so keep its blast
+# radius small:
+#  - ingress: only Open WebUI may call its OpenAI-compatible API (8642, still key-protected)
+#  - egress: only what it uses. Everything else in the cluster (Kubernetes API, databases,
+#    other apps) is blocked. Internet stays open on 80/443 for web tools and the NetBird
+#    sidecar; the NetBird gateway itself is reached through the sidecar's tunnel.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-agent
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-agent
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gdd-ai
+            k8s:app.kubernetes.io/name: open-webui
+      toPorts:
+        - ports:
+            - port: "8642"
+              protocol: TCP
+  egress:
+    # DNS
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:app.kubernetes.io/name: coredns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    # Local model (vLLM) and shared memory (Graphiti MCP)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gdd-ai
+            k8s:app.kubernetes.io/name: vllm
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gdd-ai
+            k8s:app.kubernetes.io/name: graphiti-mcp
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    # Home Assistant MCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gdd-jarvis
+            k8s:app.kubernetes.io/name: homeassistant
+      toPorts:
+        - ports:
+            - port: "8123"
+              protocol: TCP
+    # Internet: web tools, NetBird management/relays (TLS), and WireGuard/STUN for the sidecar
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "1"
+              endPort: 65535
+              protocol: UDP
