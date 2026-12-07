@@ -98,8 +98,7 @@ spec:
             env:
               VPN_SERVICE_PROVIDER: protonvpn
               VPN_TYPE: wireguard
-              SERVER_COUNTRIES: United States
-              SERVER_CITIES: Chicago,New York
+              SERVER_COUNTRIES: Canada
               FIREWALL_OUTBOUND_SUBNETS: 10.244.0.0/16,10.96.0.0/12,10.0.31.0/24
               HTTP_CONTROL_SERVER_ADDRESS: ":8000"
               FIREWALL_INPUT_PORTS: "8080,8000"
