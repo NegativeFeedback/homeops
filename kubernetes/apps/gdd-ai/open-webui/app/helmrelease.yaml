@@ -51,7 +51,7 @@ spec:
               OPENAI_API_BASE_URLS: >-
                 http://vllm.gdd-ai.svc.cluster.local:8000/v1;$(AGENT_NETWORK_URL)/v1;http://hermes-agent.gdd-ai.svc.cluster.local:8642/v1
               OPENAI_API_KEYS: vllm-local-no-auth;not-needed;$(HERMES_API_KEY)
-              DEFAULT_MODELS: CyberStrike-OffSec-35B
+              DEFAULT_MODELS: Qwen3.8-27B
               # Projects = folders (system prompt + knowledge + chats); per-user memories
               ENABLE_FOLDERS: "true"
               ENABLE_MEMORIES: "true"

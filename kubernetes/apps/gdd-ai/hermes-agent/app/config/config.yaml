@@ -8,7 +8,7 @@
 # NetBird sidecar authorises it), and default to a model the Agent Network lists.
 model:
   provider: custom
-  default: CyberStrike-OffSec-35B
+  default: Qwen3.8-27B
   base_url: http://vllm.gdd-ai.svc.cluster.local:8000/v1
   api_key: vllm-local-no-auth
 

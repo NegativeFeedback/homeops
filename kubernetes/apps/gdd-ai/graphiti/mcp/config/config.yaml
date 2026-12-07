@@ -12,7 +12,7 @@ server:
 llm:
   provider: openai          # OpenAI-compatible client -> Agent Network
   # Entity extraction runs on every memory write, on the local vLLM (direct, see helmrelease).
-  model: CyberStrike-OffSec-35B
+  model: Qwen3.8-27B
   max_tokens: 8192
   # Schema-in-prompt JSON: works with vLLM and Anthropic models alike.
   structured_output_mode: json_object

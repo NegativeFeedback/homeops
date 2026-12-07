@@ -96,7 +96,7 @@ spec:
             env:
               PAPERLESS_BASE_URL: http://127.0.0.1:8000
               LLM_PROVIDER: openai
-              LLM_MODEL: CyberStrike-OffSec-35B
+              LLM_MODEL: Qwen3.8-27B
               OPENAI_BASE_URL: http://vllm.gdd-ai.svc.cluster.local:8000/v1
               OPENAI_API_KEY: vllm-local-no-auth
               AUTO_TAG: "paperless-gpt-auto"

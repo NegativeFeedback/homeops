@@ -42,12 +42,12 @@ spec:
       vllm:
         strategy: Recreate
         initContainers:
-          # Runs once: downloads the BF16 model to the PVC. No separate quantize
+          # Runs once: downloads the BF16 model (~56GB) to the PVC. No separate quantize
           # step — the app quantizes to INT4 online at load via --quantization
-          # sym_int4 (Intel XPU's supported INT4 path; AWQ/GPTQ-Marlin are CUDA-only,
-          # and no pre-quantized GPTQ of this abliterated model exists). Kept as an
-          # init (not probe-gated, unlike the app) so the ~64GB pull can't trip the
-          # readiness probe. Skips immediately once the model is present.
+          # sym_int4 (Intel XPU's supported INT4 path; AWQ/GPTQ-Marlin are CUDA-only).
+          # FP8 (~28GB of weights) would not leave room for KV cache on one 32GB card.
+          # Kept as an init (not probe-gated, unlike the app) so the pull can't trip
+          # the readiness probe. Skips immediately once the model is present.
           download:
             image:
               repository: intel/llm-scaler-vllm
@@ -58,7 +58,9 @@ spec:
             args:
               - |
                 set -e
-                BF16_DIR=/models/CyberStrike-OffSec-35B-abliterated
+                # Free the PVC: the previous model is no longer served.
+                rm -rf /models/CyberStrike-OffSec-35B-abliterated
+                BF16_DIR=/models/Qwen3.8-27B
                 # config.json lands first, so it can't signal completion; use a
                 # marker written only after `hf download` finishes. A restart
                 # mid-pull resumes instead of serving a partial model.
@@ -68,7 +70,7 @@ spec:
                 python3 -m pip install -q hf-transfer huggingface_hub
                 # `huggingface-cli` is deprecated/no-op in newer hub; use `hf`.
                 HF_HUB_ENABLE_HF_TRANSFER=1 hf download \
-                  huihui-ai/Huihui-CyberStrike-OffSec-35B-abliterated \
+                  Qwen/Qwen3.8-27B \
                   --local-dir ${BF16_DIR}
                 touch "${BF16_DIR}/.download-complete"
             env:
@@ -97,8 +99,13 @@ spec:
             args:
               - |
                 source /opt/intel/oneapi/setvars.sh --force
-                exec vllm serve /models/CyberStrike-OffSec-35B-abliterated \
-                  --served-model-name CyberStrike-OffSec-35B \
+                # Qwen3.8-27B: dense 27B (all weights active per token), ~15GB at INT4,
+                # leaving the rest of the B70's 32GB for KV cache. MTP speculative
+                # decoding (built into the model; fixed/sped up in llm-scaler 0.26.0-b2)
+                # claws back most of the speed a dense model loses vs the old MoE.
+                exec vllm serve /models/Qwen3.8-27B \
+                  --served-model-name Qwen3.8-27B \
+                  --speculative-config '{"method":"qwen3_next_mtp","num_speculative_tokens":2}' \
                   --quantization sym_int4 \
                   --dtype float16 \
                   --host 0.0.0.0 \
