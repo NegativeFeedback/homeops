@@ -30,7 +30,7 @@ spec:
           migrations:
             image:
               repository: vabene1111/recipes
-              tag: 2.7.3@sha256:73bb55c3096b9badd901717e298e025015ae3a264fecfb21a2a9fff72109f4f6
+              tag: 2.7.9@sha256:a131a8a43fa3811c1e5127f73059c95324c0fd6208564f29f2109fd5b2b84424
             envFrom: &envFrom
               - secretRef:
                   name: tandoor-secret
@@ -47,7 +47,7 @@ spec:
           app:
             image:
               repository: vabene1111/recipes
-              tag: 2.7.3@sha256:73bb55c3096b9badd901717e298e025015ae3a264fecfb21a2a9fff72109f4f6
+              tag: 2.7.9@sha256:a131a8a43fa3811c1e5127f73059c95324c0fd6208564f29f2109fd5b2b84424
             envFrom: *envFrom
             env:
               DEBUG: "0"
