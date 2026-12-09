@@ -32,6 +32,9 @@ data:
       rate_period: 60s
       rate_limit: 300
       cors_allow_origins:
+        # Browsers send Origin on same-origin POSTs; without this the OAuth
+        # callback POST is rejected with an empty 403 ("Sign in failed").
+        - "https://todo.${SECRET_DOMAIN}"
         - "http://localhost:5173"
         - "http://localhost:7926"
         - "https://localhost"
@@ -55,6 +58,10 @@ data:
       user_info_url: "https://sso.${SECRET_DOMAIN}/application/o/userinfo/"
       redirect_url: "https://todo.${SECRET_DOMAIN}/auth/oauth2"
       name: "authentik"
+      # Circle role is re-synced from the Authentik `groups` claim on every login.
+      # Users in neither list are set to "member" in their current circle.
+      admin_groups:
+        - "donetick-admins"
       scopes:
         - "openid"
         - "email"

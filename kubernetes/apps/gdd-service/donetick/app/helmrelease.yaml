@@ -22,7 +22,7 @@ spec:
   values:
     controllers:
       donetick:
-        strategy: RollingUpdate
+        strategy: Recreate # RWO ceph-block PVC: RollingUpdate deadlocks on Multi-Attach
         containers:
           app:
             image:
