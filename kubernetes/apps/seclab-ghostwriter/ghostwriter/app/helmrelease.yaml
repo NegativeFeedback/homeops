@@ -1,0 +1,494 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ghostwriter
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    defaultPodOptions:
+      imagePullSecrets:
+        - name: ghcr-pull
+    controllers:
+      main:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        serviceAccount:
+          identifier: ghostwriter
+        pod:
+          automountServiceAccountToken: true
+          securityContext:
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          django:
+            image:
+              repository: ghcr.io/negativefeedback/ghostwriter_django
+              tag: latest
+            command: ["/start"]
+            env: &djangoEnv
+              USE_DOCKER: "yes"
+              IPYTHONDIR: /app/.ipython
+              SPACY_MODEL: en_core_web_sm
+              SPACY_DOWNLOAD_MISSING_MODEL: "0"
+              DJANGO_SETTINGS_MODULE: config.settings.production
+              DJANGO_ACCOUNT_ALLOW_REGISTRATION: "False"
+              DJANGO_ACCOUNT_EMAIL_VERIFICATION: none
+              DJANGO_ALLOWED_HOSTS: "ghostwriter.taild67ec.ts.net localhost 127.0.0.1 ghostwriter-nginx ghostwriter-django"
+              DJANGO_CSRF_COOKIE_SECURE: "False"
+              DJANGO_CSRF_TRUSTED_ORIGINS: "https://ghostwriter.taild67ec.ts.net"
+              DJANGO_DATE_FORMAT: "d M Y"
+              DJANGO_MFA_ALWAYS_REVEAL_BACKUP_TOKENS: "False"
+              DJANGO_MFA_PASSKEY_LOGIN_ENABLED: "true"
+              DJANGO_QCLUSTER_NAME: ghostwriter
+              DJANGO_SECURE_SSL_REDIRECT: "False"
+              DJANGO_SESSION_COOKIE_AGE: "28800"
+              DJANGO_SESSION_COOKIE_SECURE: "False"
+              DJANGO_SESSION_EXPIRE_AT_BROWSER_CLOSE: "False"
+              DJANGO_SESSION_SAVE_EVERY_REQUEST: "False"
+              DJANGO_SOCIAL_ACCOUNT_ALLOW_REGISTRATION: "true"
+              DJANGO_SOCIAL_ACCOUNT_LOGIN_ON_GET: "true"
+              OIDC_SERVER_URL: "https://auth.securitylab.io/application/o/writer/"
+              OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: ghostwriter-oidc
+                    key: client-id
+              OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: ghostwriter-oidc
+                    key: client-secret
+              DJANGO_SUPERUSER_USERNAME: admin
+              DJANGO_SUPERUSER_EMAIL: admin@ghostwriter.local
+              DJANGO_WEB_CONCURRENCY: "2"
+              GHOSTWRITER_MAX_FILE_SIZE: "10485760"
+              HASURA_GRAPHQL_SERVER_HOSTNAME: ghostwriter-graphql-engine
+              HEALTHCHECK_DISK_USAGE_MAX: "90"
+              HEALTHCHECK_MEM_MIN: "100"
+              MAILGUN_API_KEY: ""
+              MAILGUN_DOMAIN: ""
+              NO_PROXY: ghostwriter-graphql-engine
+              POSTGRES_DB: ghostwriter
+              POSTGRES_HOST: ghostwriter-postgres
+              POSTGRES_PORT: "5432"
+              POSTGRES_USER: ghostwriter
+              REDIS_URL: redis://ghostwriter-redis:6379/0
+            envFrom:
+              - secretRef:
+                  name: ghostwriter-secret
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8000
+                  initialDelaySeconds: 60
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 12
+            resources:
+              requests:
+                cpu: 250m
+                memory: 1Gi
+              limits:
+                memory: 4Gi
+          queue:
+            image:
+              repository: ghcr.io/negativefeedback/ghostwriter_django
+              tag: latest
+            command: ["/start-queue"]
+            env: *djangoEnv
+            envFrom:
+              - secretRef:
+                  name: ghostwriter-secret
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+          nginx:
+            image:
+              repository: ghcr.io/negativefeedback/ghostwriter_nginx
+              tag: latest
+            env:
+              NO_PROXY: ghostwriter-django,ghostwriter-graphql-engine
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 80
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 80
+                  initialDelaySeconds: 10
+                  periodSeconds: 15
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+          tailscale:
+            image:
+              repository: ghcr.io/tailscale/tailscale
+              tag: v1.94.2
+            env:
+              # Kernel networking: puts tailscale0 in the pod netns so sibling
+              # containers (django/queue) reach tailnet 100.x transparently.
+              TS_USERSPACE: "false"
+              TS_KUBE_SECRET: ghostwriter-tailscale-state
+              TS_HOSTNAME: ghostwriter
+              # Keep cluster DNS intact — reach tailnet servers by 100.x IP (no MagicDNS)
+              TS_ACCEPT_DNS: "false"
+              TS_SERVE_CONFIG: /etc/ts-serve/serve.json
+              # Cilium runs eBPF (no iptables filter table on the nodes); this node
+              # is only a client + serve, so it doesn't need tailscale-managed netfilter.
+              TS_DEBUG_FIREWALL_MODE: "off"
+              TS_EXTRA_ARGS: "--advertise-tags=tag:seclab-kubeservices"
+              POD_NAME:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              POD_UID:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.uid
+            envFrom:
+              - secretRef:
+                  name: ghostwriter-tailscale-oauth
+            # NET_ADMIN is scoped to THIS container only; django/queue/nginx stay
+            # unprivileged but share the netns, so they can use the tailnet route.
+            securityContext:
+              capabilities:
+                add: ["NET_ADMIN"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 128Mi
+
+      postgres:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/negativefeedback/ghostwriter_postgres
+              tag: latest
+            env:
+              NO_PROXY: ghostwriter-django,ghostwriter-graphql-engine
+              POSTGRES_DB: ghostwriter
+              POSTGRES_HOST: ghostwriter-postgres
+              POSTGRES_PORT: "5432"
+              POSTGRES_USER: ghostwriter
+              PGDATA: /var/lib/postgresql/data/pgdata
+            envFrom:
+              - secretRef:
+                  name: ghostwriter-secret
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+
+      redis:
+        containers:
+          app:
+            image:
+              repository: ghcr.io/negativefeedback/ghostwriter_redis
+              tag: latest
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+
+      hasura:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/negativefeedback/ghostwriter_hasura
+              tag: latest
+            env:
+              ACTIONS_URL_BASE: http://ghostwriter-django:8000/api
+              HASURA_GRAPHQL_AUTH_HOOK: http://ghostwriter-django:8000/api/webhook
+              HASURA_GRAPHQL_CONSOLE_ASSETS_DIR: /srv/console-assets
+              HASURA_GRAPHQL_DEV_MODE: "false"
+              HASURA_GRAPHQL_ENABLE_CONSOLE: "false"
+              HASURA_GRAPHQL_ENABLE_TELEMETRY: "false"
+              HASURA_GRAPHQL_ENABLED_LOG_TYPES: "startup,http-log,webhook-log,websocket-log,query-log"
+              HASURA_GRAPHQL_INSECURE_SKIP_TLS_VERIFY: "true"
+              HASURA_GRAPHQL_LOG_LEVEL: warn
+              HASURA_GRAPHQL_METADATA_DIR: /metadata
+              HASURA_GRAPHQL_MIGRATIONS_DIR: /migrations
+              HASURA_GRAPHQL_SERVER_PORT: "8080"
+              NO_PROXY: ghostwriter-django
+            envFrom:
+              - secretRef:
+                  name: ghostwriter-secret
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+
+      collab:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/negativefeedback/ghostwriter_collab_server
+              tag: latest
+            env:
+              HASURA_GRAPHQL_SERVER_HOSTNAME: ghostwriter-graphql-engine
+            envFrom:
+              - secretRef:
+                  name: ghostwriter-secret
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+
+    service:
+      # app-template names Services <release>-<key>, i.e. "ghostwriter-*". All
+      # internal references (nginx upstreams, env, DB URLs) use those prefixed names.
+      nginx:
+        controller: main
+        ports:
+          http:
+            port: 80
+      django:
+        controller: main
+        ports:
+          http:
+            port: 8000
+      postgres:
+        controller: postgres
+        ports:
+          postgres:
+            port: 5432
+      redis:
+        controller: redis
+        ports:
+          redis:
+            port: 6379
+      graphql-engine:
+        controller: hasura
+        ports:
+          http:
+            port: 8080
+      collab-server:
+        controller: collab
+        ports:
+          http:
+            port: 8000
+
+    configMaps:
+      nginx:
+        data:
+          nginx.conf: |
+            user  nginx;
+            worker_processes  1;
+
+            error_log  /var/log/nginx/error.log info;
+            pid        /var/run/nginx.pid;
+
+            events {
+                worker_connections  1024;
+            }
+
+            http {
+                include       /etc/nginx/mime.types;
+                default_type  application/octet-stream;
+
+                log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+                                  '$status $body_bytes_sent "$http_referer" '
+                                  '"$http_user_agent" "$http_x_forwarded_for"';
+
+                access_log  /var/log/nginx/access.log  main;
+
+                sendfile        on;
+                keepalive_timeout  65;
+
+                upstream app {
+                    server ghostwriter-django:8000;
+                }
+
+                upstream graphql {
+                    server ghostwriter-graphql-engine:8080;
+                }
+
+                upstream collab {
+                    server ghostwriter-collab-server:8000;
+                }
+
+                server {
+                    client_max_body_size 100M;
+                    listen 80 default_server;
+                    listen [::]:80 default_server;
+                    server_name _;
+                    charset utf-8;
+
+                    proxy_headers_hash_max_size 1024;
+                    proxy_headers_hash_bucket_size 128;
+
+                    include nginx_common.conf;
+
+                    location /static {
+                        alias /app/staticfiles;
+                    }
+                }
+            }
+      django-settings:
+        data:
+          # HTTP-only override (TLS is terminated upstream by Tailscale). Mirrors
+          # the compose-mounted settings_override.py.
+          z_override.py: |
+            CSRF_COOKIE_SECURE = False
+            SESSION_COOKIE_SECURE = False
+            SECURE_HSTS_SECONDS = 0
+            SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+            SECURE_HSTS_PRELOAD = False
+      ts-serve:
+        data:
+          serve.json: |
+            {
+              "TCP": { "443": { "HTTPS": true } },
+              "Web": {
+                "${TS_CERT_DOMAIN}:443": {
+                  "Handlers": { "/": { "Proxy": "http://127.0.0.1:80" } }
+                }
+              }
+            }
+
+    serviceAccount:
+      ghostwriter: {}
+
+    rbac:
+      roles:
+        ghostwriter:
+          type: Role
+          rules:
+            - apiGroups: [""]
+              resources: ["secrets"]
+              verbs: ["create"]
+            - apiGroups: [""]
+              resources: ["secrets"]
+              resourceNames: ["ghostwriter-tailscale-state"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: [""]
+              resources: ["events"]
+              verbs: ["get", "create", "patch"]
+      bindings:
+        ghostwriter:
+          type: RoleBinding
+          roleRef:
+            identifier: ghostwriter
+          subjects:
+            - identifier: ghostwriter
+
+    persistence:
+      # tun device for kernel-mode tailscale — mounted into the tailscale container only
+      dev-net-tun:
+        type: hostPath
+        hostPath: /dev/net/tun
+        hostPathType: CharDevice
+        advancedMounts:
+          main:
+            tailscale:
+              - path: /dev/net/tun
+      media:
+        existingClaim: ghostwriter-media
+        advancedMounts:
+          main:
+            django:
+              - path: /app/ghostwriter/media
+            queue:
+              - path: /app/ghostwriter/media
+            nginx:
+              - path: /app/media
+      staticfiles:
+        type: emptyDir
+        advancedMounts:
+          main:
+            django:
+              - path: /app/staticfiles
+            queue:
+              - path: /app/staticfiles
+            nginx:
+              - path: /app/staticfiles
+      postgres-data:
+        existingClaim: ghostwriter-postgres
+        advancedMounts:
+          postgres:
+            app:
+              - path: /var/lib/postgresql/data
+      postgres-backups:
+        type: emptyDir
+        advancedMounts:
+          postgres:
+            app:
+              - path: /backups
+      nginx-config:
+        type: configMap
+        identifier: nginx
+        advancedMounts:
+          main:
+            nginx:
+              - path: /etc/nginx/nginx.conf
+                subPath: nginx.conf
+                readOnly: true
+      django-settings:
+        type: configMap
+        identifier: django-settings
+        advancedMounts:
+          main:
+            django:
+              - path: /app/config/settings/production.d/z_override.py
+                subPath: z_override.py
+                readOnly: true
+            queue:
+              - path: /app/config/settings/production.d/z_override.py
+                subPath: z_override.py
+                readOnly: true
+      ts-serve:
+        type: configMap
+        identifier: ts-serve
+        advancedMounts:
+          main:
+            tailscale:
+              - path: /etc/ts-serve/serve.json
+                subPath: serve.json
+                readOnly: true

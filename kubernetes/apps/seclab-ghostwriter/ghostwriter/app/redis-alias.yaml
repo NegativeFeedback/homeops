@@ -1,0 +1,12 @@
+---
+# Ghostwriter hardcodes the Redis host as "redis" for its Channels layer
+# (config/settings/base.py CHANNEL_LAYERS) and uses it as the django-q default —
+# neither reads REDIS_URL. app-template names the real Service "ghostwriter-redis",
+# so this ExternalName aliases "redis" -> it (DNS CNAME, no selector needed).
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  type: ExternalName
+  externalName: ghostwriter-redis.seclab-ghostwriter.svc.cluster.local

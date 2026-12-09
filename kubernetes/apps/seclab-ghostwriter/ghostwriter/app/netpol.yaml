@@ -66,3 +66,24 @@ spec:
               protocol: UDP
             - port: "41641"
               protocol: UDP
+---
+# VolSync restic movers back up to the in-cluster Ceph RGW (rook-ceph). Scoped to
+# mover pods only so the rest of the namespace stays cut off from rook-ceph.
+# Port is the RGW pod port (svc 80 -> targetPort 8080); Cilium matches post-DNAT.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: volsync-mover-rgw
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/created-by: volsync
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rook-ceph
+            app: rook-ceph-rgw
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
