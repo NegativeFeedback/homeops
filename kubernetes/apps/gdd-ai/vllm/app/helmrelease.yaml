@@ -103,15 +103,23 @@ spec:
                 # leaving the rest of the B70's 32GB for KV cache. MTP speculative
                 # decoding (built into the model; fixed/sped up in llm-scaler 0.26.0-b2)
                 # claws back most of the speed a dense model loses vs the old MoE.
+                # Only ~6 GiB is left for KV cache after the INT4 weights + MTP head:
+                # fp16 KV fits ~82k tokens, fp8 KV fits ~155k, so fp8 is what makes 128k
+                # context possible. Prefix caching (mamba-cache-mode align, needed for the
+                # model's linear-attention layers) lets Hermes' repeated 12k+ token
+                # prompts reuse the cache: TTFT 12.4s cold -> 1.7s warm.
                 exec vllm serve /models/Qwen3.8-27B \
                   --served-model-name Qwen3.8-27B \
-                  --speculative-config '{"method":"qwen3_next_mtp","num_speculative_tokens":2}' \
+                  --speculative-config '{"method":"mtp","num_speculative_tokens":2}' \
                   --quantization sym_int4 \
                   --dtype float16 \
                   --host 0.0.0.0 \
                   --port 8000 \
                   --gpu-memory-util 0.90 \
                   --max-model-len 131072 \
+                  --kv-cache-dtype fp8 \
+                  --enable-prefix-caching \
+                  --mamba-cache-mode align \
                   --trust-remote-code \
                   --enforce-eager \
                   --enable-auto-tool-choice \
@@ -162,7 +170,9 @@ spec:
               privileged: true
             resources:
               requests:
-                cpu: 500m
+                # Eager-mode decode is CPU-bound on the host side (kernel launches per
+                # step). At 500m, CI jobs on gddnet-w9 starved it: ~33 -> ~18 tok/s.
+                cpu: "4"
                 memory: 8Gi
                 gpu.intel.com/xe: "1"
               limits:
