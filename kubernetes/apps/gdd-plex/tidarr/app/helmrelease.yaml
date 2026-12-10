@@ -32,7 +32,7 @@ spec:
               ENABLE_BEETS: true
               REPLAY_GAIN: true
               OIDC_ISSUER: https://sso.gddnet.io/application/o/tidarr/
-              OIDC_REDIRECT_URI: https://tidarr.app.${SECRET_DOMAIN}/api/auth/oidc/callback
+              OIDC_REDIRECT_URI: https://tidarr.int.${SECRET_DOMAIN}/api/auth/oidc/callback
               PORT: &port 8484
               PUID: 1000
               PGID: 1000
