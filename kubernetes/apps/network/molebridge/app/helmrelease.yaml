@@ -60,7 +60,7 @@ spec:
           exit:
             image:
               repository: ghcr.io/irashack/molebridge
-              tag: v0.11.0@sha256:21bdb633f0d9d2c8d4491da29f3567e1194eed2364641dfb0cdf7055481aca43
+              tag: v0.14.7@sha256:90817470eb1e0157d6681454d531f7536f50091e56d483e129b9889a88b39590
             args: ["exit"]
             env:
               TZ: America/Chicago
@@ -113,7 +113,7 @@ spec:
           switchyard:
             image:
               repository: ghcr.io/irashack/molebridge
-              tag: v0.11.0@sha256:21bdb633f0d9d2c8d4491da29f3567e1194eed2364641dfb0cdf7055481aca43
+              tag: v0.14.7@sha256:90817470eb1e0157d6681454d531f7536f50091e56d483e129b9889a88b39590
             args: ["panel"]
             env:
               TZ: America/Chicago
