@@ -42,7 +42,7 @@ spec:
           app:
             image:
               repository: docker.io/nousresearch/hermes-agent
-              tag: v0.23.6
+              tag: v1.0.2
             args: ["gateway", "run"]
             env:
               TZ: America/Chicago
