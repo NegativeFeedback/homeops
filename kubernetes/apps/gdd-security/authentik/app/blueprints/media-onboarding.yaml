@@ -1,0 +1,759 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# Media onboarding: invite-only sign-up, Jellyfin libraries as entitlements,
+# self-service access requests with approval, and the doorman welcome app.
+#
+# Mounted into the worker through the chart's blueprints.configMaps and applied
+# on every change. Flux substitutes the domain variable before authentik sees it,
+# so expressions below must not contain a dollar sign followed by a brace.
+version: 1
+metadata:
+  name: GDD media onboarding
+  labels:
+    blueprints.goauthentik.io/description: Invites, Jellyfin library entitlements, access requests and the welcome app
+entries:
+  # ---------------------------------------------------------------- groups
+  # Everyone who joins through an invite lands in media-users.
+  - model: authentik_core.group
+    identifiers:
+      name: media-users
+    attrs:
+      attributes:
+        description: Invited media users. Default libraries and apps.
+  # Grandfathers today's users into Music (they currently see every library).
+  - model: authentik_core.group
+    identifiers:
+      name: jellyfin-music
+
+  # -------------------------------------------- Jellyfin app access bindings
+  # The Jellyfin app had no bindings, which means "everyone". Approved requests
+  # add per-user bindings, and the first one would silently lock out everyone
+  # else, so access is made explicit here.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, jellyfin]]
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, jellyfin]]
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 10
+
+  # Seerr (Media Requests) is a default app for new users.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, media-requests]]
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 20
+
+  # ------------------------------------------- Jellyfin library entitlements
+  # Names must match doorman's catalog and the SSO plugin's folder role
+  # mappings (doorman jellyfin-sso writes those from the catalog).
+  - model: authentik_core.applicationentitlement
+    id: ent-movies
+    identifiers:
+      app: !Find [authentik_core.application, [slug, jellyfin]]
+      name: library-movies
+    attrs:
+      attributes:
+        jellyfin_library: Movies
+  - model: authentik_core.applicationentitlement
+    id: ent-shows
+    identifiers:
+      app: !Find [authentik_core.application, [slug, jellyfin]]
+      name: library-shows
+    attrs:
+      attributes:
+        jellyfin_library: Shows
+  - model: authentik_core.applicationentitlement
+    id: ent-music
+    identifiers:
+      app: !Find [authentik_core.application, [slug, jellyfin]]
+      name: library-music
+    attrs:
+      attributes:
+        jellyfin_library: Music
+  # Live TV (Dispatcharr channels in Jellyfin). Not a library: doorman and the
+  # SSO plugin turn on the user's Live TV access for it.
+  - model: authentik_core.applicationentitlement
+    id: ent-livetv
+    identifiers:
+      app: !Find [authentik_core.application, [slug, jellyfin]]
+      name: live-tv
+    attrs:
+      attributes:
+        jellyfin_feature: live_tv
+  - model: authentik_core.applicationentitlement
+    id: ent-admin
+    identifiers:
+      app: !Find [authentik_core.application, [slug, jellyfin]]
+      name: jellyfin-admin
+
+  # Who has which library by default.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-movies
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-movies
+      group: !Find [authentik_core.group, [name, jellyfin-movies]]
+    attrs:
+      order: 10
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-shows
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-shows
+      group: !Find [authentik_core.group, [name, jellyfin-tv]]
+    attrs:
+      order: 10
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-music
+      group: !Find [authentik_core.group, [name, jellyfin-music]]
+    attrs:
+      order: 0
+  # Existing users keep Music: everyone already in jellyfin-movies had it.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-music
+      group: !Find [authentik_core.group, [name, jellyfin-movies]]
+    attrs:
+      order: 10
+  # Everyone already in jellyfin-live keeps Live TV; new users request it.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-livetv
+      group: !Find [authentik_core.group, [name, jellyfin-live]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-admin
+      group: !Find [authentik_core.group, [name, jellyfin-admin]]
+    attrs:
+      order: 0
+
+  # Jellyfin's OIDC provider needs the entitlements scope so the SSO plugin
+  # receives the "roles" claim.
+  - model: authentik_providers_oauth2.oauth2provider
+    identifiers:
+      name: Provider for jellyfin
+    attrs:
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-entitlements]]
+
+  # ------------------------------------------------------- notifications (ntfy)
+  # NTFY_TOKEN and NTFY_TOPIC come from authentik-secret (same items as Gatus).
+  # One push per event (send_once), worded per event type.
+  - model: authentik_events.notificationwebhookmapping
+    id: ntfy-body
+    identifiers:
+      name: "ntfy: message"
+    attrs:
+      expression: |
+        import os
+        ADMIN = "https://sso.${SECRET_DOMAIN}/if/admin/#/identity/users"
+        FRIENDLY = {
+            "library-movies": "Movies",
+            "library-shows": "TV Shows",
+            "library-music": "Music",
+            "live-tv": "Live TV",
+        }
+
+        def user_link(pk):
+            return ADMIN + "/" + str(pk) if pk else ADMIN
+
+        def target_names(ctx):
+            pk = (ctx.get("model") or {}).get("pk")
+            if pk:
+                from authentik.enterprise.requests.models import GrantRequest
+                g = GrantRequest.objects.including_expired().filter(pk=pk).first()
+                if g:
+                    out = []
+                    for t in g.targets.all().select_subclasses():
+                        n = getattr(t, "name", "") or str(t)
+                        out.append(FRIENDLY.get(n, n))
+                    return out, g
+            return [str(t.get("name", "")) for t in ctx.get("targets", []) if isinstance(t, dict)], None
+
+        event = notification.event
+        ctx = (event.context if event else None) or {}
+        action = event.action if event else ""
+        actor = (event.user if event else None) or {}
+        who = actor.get("username") or "someone"
+        ip = (" from " + event.client_ip) if event and event.client_ip else ""
+
+        title = "authentik"
+        message = notification.body
+        tags = ["key"]
+        priority = 3
+        click = notification.hyperlink
+        label = notification.hyperlink_label or "Open"
+
+        if action == "access_request_created":
+            names, _ = target_names(ctx)
+            title = who + " asked for access"
+            message = ", ".join(n for n in names if n) or notification.body
+            note = (ctx.get("requester_data") or {}).get("note")
+            if note:
+                message = message + '\n"' + str(note) + '"'
+            tags, priority, label = ["inbox_tray"], 4, "Approve or deny"
+        elif action in ("access_request_approved", "access_request_denied", "access_request_revoked"):
+            names, g = target_names(ctx)
+            verb = {"access_request_approved": "approved", "access_request_denied": "denied",
+                    "access_request_revoked": "revoked"}[action]
+            requester = g.created_by.username if g else "someone"
+            title = "Request " + verb
+            message = who + " " + verb + " " + requester + "'s request: " + ", ".join(n for n in names if n)
+            tags = ["white_check_mark"] if verb == "approved" else ["no_entry"]
+            priority = 2
+        elif action == "user_write" and ctx.get("created"):
+            title = "New account: " + who
+            parts = [str(ctx.get("name") or ""), str(ctx.get("email") or actor.get("email") or "")]
+            message = " · ".join(p for p in parts if p) or "Signed up" + ip
+            tags, priority = ["tada"], 4
+            click, label = user_link(actor.get("pk")), "Open user"
+        elif action == "custom_password_reset_requested":
+            ident = str(ctx.get("identifier") or "")
+            if ctx.get("known_account"):
+                title = "Password reset requested"
+                message = who + " asked for a reset email" + ip
+                tags, priority = ["email"], 3
+                click, label = user_link(actor.get("pk")), "Open user"
+            else:
+                title = "Reset asked for an unknown account"
+                message = repr(ident) + " isn't an account here, so no email was sent" + ip
+                tags, priority = ["grey_question"], 2
+        elif action == "password_set":
+            path = str((ctx.get("http_request") or {}).get("path", ""))
+            if "password-recovery" in path:
+                title = "Password reset: " + who
+                message = who + " set a new password from the reset email" + ip
+                priority = 3
+            else:
+                title = "Password changed: " + who
+                message = "Password changed" + ip
+                priority = 2
+            tags = ["key"]
+            click, label = user_link(actor.get("pk")), "Open user"
+        elif action in ("authenticator_locked", "authenticator_unlocked"):
+            aff = ctx.get("affected_user") or {}
+            name = aff.get("username") or aff.get("name") or "someone"
+            pk = aff.get("pk")
+            if action == "authenticator_locked":
+                title = "Account locked: " + name
+                if ctx.get("reason") == "administrator":
+                    message = who + " locked " + name + "'s password"
+                else:
+                    message = (str(ctx.get("threshold", "Too many")) + " wrong passwords in a row" + ip
+                               + ". They can unlock it with \"Forgot password\", or unlock it in authentik.")
+                tags, priority = ["lock"], 5
+            else:
+                title = "Account unlocked: " + name
+                if ctx.get("reason") == "password_recovery":
+                    message = name + " reset their password, which unlocked it" + ip
+                else:
+                    message = who + " unlocked it"
+                tags, priority = ["unlock"], 3
+            click, label = user_link(pk), "Open user"
+        elif action == "suspicious_request":
+            title = "Suspicious request"
+            message = notification.body + ip
+            tags, priority = ["warning"], 4
+        elif action == "model_deleted":
+            model = ctx.get("model") or {}
+            title = "Account deleted: " + str(model.get("name", "?"))
+            message = "Deleted by " + who
+            tags, priority = ["wastebasket"], 3
+
+        body = {
+            "topic": os.environ.get("NTFY_TOPIC", "authentik"),
+            "title": title,
+            "message": message,
+            "tags": tags,
+            "priority": priority,
+        }
+        if click:
+            body["click"] = click
+            body["actions"] = [{"action": "view", "label": label, "url": click, "clear": True}]
+        return body
+  - model: authentik_events.notificationwebhookmapping
+    id: ntfy-headers
+    identifiers:
+      name: "ntfy: auth header"
+    attrs:
+      expression: |
+        import os
+        return {"Authorization": "Bearer " + os.environ.get("NTFY_TOKEN", "")}
+  - model: authentik_events.notificationtransport
+    id: ntfy
+    identifiers:
+      name: ntfy (media)
+    attrs:
+      mode: webhook
+      webhook_url: http://ntfy.gdd-service.svc.cluster.local:8080/
+      webhook_mapping_body: !KeyOf ntfy-body
+      webhook_mapping_headers: !KeyOf ntfy-headers
+      send_once: true
+
+  # Account events worth a push: new accounts, password resets and changes,
+  # lockouts and unlocks, request decisions, deleted accounts, suspicious
+  # requests. New requests aren't here: the request rule below already pushes
+  # those to the reviewer.
+  - model: authentik_policies_expression.expressionpolicy
+    id: match-account-alerts
+    identifiers:
+      name: ntfy-account-alerts
+    attrs:
+      execution_logging: false
+      expression: |
+        event = request.context.get("event")
+        if event is None:
+            return False
+        action = event.action
+        ctx = event.context or {}
+        if action == "user_write":
+            return bool(ctx.get("created"))
+        if action == "model_deleted":
+            model = ctx.get("model") or {}
+            return model.get("app") == "authentik_core" and model.get("model_name") == "user"
+        return action in {
+            "password_set",
+            "custom_password_reset_requested",
+            "authenticator_locked",
+            "authenticator_unlocked",
+            "suspicious_request",
+            "access_request_approved",
+            "access_request_denied",
+            "access_request_revoked",
+        }
+  - model: authentik_events.notificationrule
+    id: rule-account-alerts
+    identifiers:
+      name: media-account-alerts
+    attrs:
+      severity: notice
+      destination_group: !Find [authentik_core.group, [name, media-admin]]
+      transports:
+        - !KeyOf ntfy
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rule-account-alerts
+      policy: !KeyOf match-account-alerts
+    attrs:
+      order: 0
+
+  # Emails the requester when a request is approved or denied, pointing them at
+  # the welcome page (opening it applies new libraries straight away). The
+  # policy sends the mail itself and returns False, so this rule never sends a
+  # notification of its own.
+  - model: authentik_policies_expression.expressionpolicy
+    id: email-requester
+    identifiers:
+      name: email-requester-on-decision
+    attrs:
+      execution_logging: false
+      expression: |
+        from django.utils.html import escape
+        event = request.context.get("event")
+        if event is None or event.action not in ("access_request_approved", "access_request_denied"):
+            return False
+        from authentik.enterprise.requests.models import GrantRequest
+        pk = ((event.context or {}).get("model") or {}).get("pk")
+        g = GrantRequest.objects.including_expired().filter(pk=pk).select_related("created_by").first()
+        if g is None or not g.created_by.email:
+            return False
+        FRIENDLY = {
+            "library-movies": "Movies",
+            "library-shows": "TV Shows",
+            "library-music": "Music",
+            "live-tv": "Live TV",
+        }
+        names = []
+        for t in g.targets.all().select_subclasses():
+            n = getattr(t, "name", "") or str(t)
+            names.append(FRIENDLY.get(n, n))
+        what = ", ".join(names) or "your request"
+        user = g.created_by
+        hello = escape(user.name or user.username)
+        welcome = "https://welcome.${SECRET_DOMAIN}/"
+        if event.action == "access_request_approved":
+            subject = "You now have " + what
+            body = (
+                "<p>Hi " + hello + ",</p>"
+                "<p>Good news: your request for <strong>" + escape(what) + "</strong> was approved.</p>"
+                "<p>Open <a href=\"" + welcome + "\">" + welcome + "</a> once to switch it on. "
+                "It shows up on your TV and phone right after.</p>"
+            )
+        else:
+            subject = "About your request for " + what
+            note = ""
+            for a in (event.context or {}).get("approvals", []):
+                n = ((a or {}).get("data") or {}).get("note")
+                if n:
+                    note = "<p>Note: " + escape(str(n)) + "</p>"
+            body = (
+                "<p>Hi " + hello + ",</p>"
+                "<p>Your request for <strong>" + escape(what) + "</strong> wasn't approved this time.</p>"
+                + note +
+                "<p>Questions? Just reply, or see <a href=\"" + welcome + "\">" + welcome + "</a>.</p>"
+            )
+        ak_send_email(user.email, subject, body)
+        return False
+  - model: authentik_events.notificationrule
+    id: rule-email-requester
+    identifiers:
+      name: media-email-requester
+    attrs:
+      severity: notice
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rule-email-requester
+      policy: !KeyOf email-requester
+    attrs:
+      order: 0
+
+  # ----------------------------------------------------------- access requests
+  # The request flow: one optional note, then authentik records the request.
+  - model: authentik_stages_prompt.prompt
+    id: request-note
+    identifiers:
+      name: media-request-note
+    attrs:
+      field_key: note
+      label: Anything we should know? (optional)
+      type: text_area
+      required: false
+      placeholder: e.g. "Music for the car, please"
+      order: 0
+  - model: authentik_stages_prompt.promptstage
+    id: request-prompt
+    identifiers:
+      name: media-request-prompt
+    attrs:
+      fields:
+        - !KeyOf request-note
+  - model: authentik_flows.flow
+    id: request-flow
+    identifiers:
+      slug: media-request
+    attrs:
+      name: Request media access
+      title: Request access
+      designation: stage_configuration
+      authentication: require_authenticated
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf request-flow
+      stage: !KeyOf request-prompt
+      order: 10
+
+  # One rule for all media requests. Zach is notified directly (one ntfy push);
+  # anyone in media-admin can approve too.
+  - model: authentik_requests.requestrule
+    id: media-rule
+    identifiers:
+      name: Media libraries and apps
+    attrs:
+      request_flow: !KeyOf request-flow
+      min_reviewers: 1
+      notification_mode: direct
+      notification_transports:
+        - !KeyOf ntfy
+        - !Find [authentik_events.notificationtransport, [name, default-local-transport]]
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf media-rule
+      user: !Find [authentik_core.user, [username, negativefeedback]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf media-rule
+      group: !Find [authentik_core.group, [name, media-admin]]
+    attrs:
+      order: 10
+
+  # What can be requested. Grants last as long as the rule allows (100 years,
+  # i.e. until revoked); unanswered requests lapse after two weeks.
+  # Jellyfin libraries: request the Jellyfin app, then pick the library.
+  - model: authentik_requests.requestrulebinding
+    id: rrb-jellyfin
+    identifiers:
+      rule: !KeyOf media-rule
+      target: !Find [authentik_core.application, [slug, jellyfin]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_requests.requestrulechildbinding
+    identifiers:
+      binding: !KeyOf rrb-jellyfin
+      target: !KeyOf ent-music
+  - model: authentik_requests.requestrulechildbinding
+    identifiers:
+      binding: !KeyOf rrb-jellyfin
+      target: !KeyOf ent-movies
+  - model: authentik_requests.requestrulechildbinding
+    identifiers:
+      binding: !KeyOf rrb-jellyfin
+      target: !KeyOf ent-shows
+  - model: authentik_requests.requestrulechildbinding
+    identifiers:
+      binding: !KeyOf rrb-jellyfin
+      target: !KeyOf ent-livetv
+  # Requestable apps.
+  - model: authentik_requests.requestrulebinding
+    id: rrb-calibre
+    identifiers:
+      rule: !KeyOf media-rule
+      target: !Find [authentik_core.application, [slug, calibre]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_requests.requestrulebinding
+    id: rrb-shelfmark
+    identifiers:
+      rule: !KeyOf media-rule
+      target: !Find [authentik_core.application, [slug, shelfmark]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  # Who may ask: invited users and existing SSO users.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-jellyfin
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-jellyfin
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-calibre
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-calibre
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-shelfmark
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-shelfmark
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+
+  # ------------------------------------------------------ invite-only sign-up
+  - model: authentik_flows.flow
+    id: enroll-flow
+    identifiers:
+      slug: media-enrollment
+    attrs:
+      name: Media enrollment
+      title: Create your account
+      designation: enrollment
+      authentication: require_unauthenticated
+  - model: authentik_stages_invitation.invitationstage
+    id: enroll-invitation
+    identifiers:
+      name: media-enrollment-invitation
+    attrs:
+      continue_flow_without_invitation: false
+  - model: authentik_stages_prompt.prompt
+    id: enroll-username
+    identifiers:
+      name: media-enrollment-username
+    attrs:
+      field_key: username
+      label: Username
+      type: username
+      required: true
+      placeholder: Pick a username
+      sub_text: You'll sign in with this.
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: enroll-name
+    identifiers:
+      name: media-enrollment-name
+    attrs:
+      field_key: name
+      label: Your name
+      type: text
+      required: true
+      placeholder: First and last name
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: enroll-email
+    identifiers:
+      name: media-enrollment-email
+    attrs:
+      field_key: email
+      label: Email
+      type: email
+      required: true
+      placeholder: you@example.com
+      sub_text: Used if you forget your password.
+      order: 2
+  - model: authentik_stages_prompt.prompt
+    id: enroll-password
+    identifiers:
+      name: media-enrollment-password
+    attrs:
+      field_key: password
+      label: Password
+      type: password
+      required: true
+      placeholder: Password
+      order: 3
+  - model: authentik_stages_prompt.prompt
+    id: enroll-password-repeat
+    identifiers:
+      name: media-enrollment-password-repeat
+    attrs:
+      field_key: password_repeat
+      label: Password (again)
+      type: password
+      required: true
+      placeholder: Password (again)
+      order: 4
+  - model: authentik_stages_prompt.promptstage
+    id: enroll-prompt
+    identifiers:
+      name: media-enrollment-prompt
+    attrs:
+      fields:
+        - !KeyOf enroll-username
+        - !KeyOf enroll-name
+        - !KeyOf enroll-email
+        - !KeyOf enroll-password
+        - !KeyOf enroll-password-repeat
+      # Same rules as password changes and resets: 8+ characters, not an
+      # easily guessed password. Media users have no MFA, so this matters.
+      validation_policies:
+        - !Find [authentik_policies_password.passwordpolicy, [name, default-password-change-password-policy]]
+  - model: authentik_stages_user_write.userwritestage
+    id: enroll-write
+    identifiers:
+      name: media-enrollment-write
+    attrs:
+      user_creation_mode: always_create
+      create_users_as_inactive: false
+      # Internal, not external: external users can't open the user
+      # interface, which is where access requests live.
+      user_type: internal
+      create_users_group: !Find [authentik_core.group, [name, media-users]]
+      user_path_template: users/media
+  - model: authentik_stages_user_login.userloginstage
+    id: enroll-login
+    identifiers:
+      name: media-enrollment-login
+  - model: authentik_stages_redirect.redirectstage
+    id: enroll-redirect
+    identifiers:
+      name: media-enrollment-to-welcome
+    attrs:
+      mode: static
+      target_static: https://welcome.${SECRET_DOMAIN}/?welcome=1
+      keep_context: false
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enroll-flow
+      stage: !KeyOf enroll-invitation
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enroll-flow
+      stage: !KeyOf enroll-prompt
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enroll-flow
+      stage: !KeyOf enroll-write
+      order: 30
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enroll-flow
+      stage: !KeyOf enroll-login
+      order: 40
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enroll-flow
+      stage: !KeyOf enroll-redirect
+      order: 50
+
+  # ----------------------------------------------------- doorman (welcome app)
+  # Gives doorman the user's Jellyfin entitlements. The built-in entitlements
+  # scope only covers the app being signed in to.
+  - model: authentik_providers_oauth2.scopemapping
+    id: doorman-jellyfin-scope
+    identifiers:
+      name: "doorman: Jellyfin entitlements"
+    attrs:
+      scope_name: jellyfin
+      description: See which libraries you have
+      expression: |
+        from authentik.core.models import Application
+        app = Application.objects.filter(slug="jellyfin").first()
+        return {"jellyfin_entitlements": [e.name for e in request.user.app_entitlements(app)]}
+  # Public client with PKCE: no client secret to manage. The API scope lets
+  # doorman read the user's own apps and requests as that user.
+  - model: authentik_providers_oauth2.oauth2provider
+    id: doorman-provider
+    identifiers:
+      name: Provider for Welcome
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: public
+      client_id: doorman
+      redirect_uris:
+        - matching_mode: strict
+          url: https://welcome.${SECRET_DOMAIN}/auth/callback
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      access_token_validity: hours=8
+      sub_mode: hashed_user_id
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-authentik_api]]
+        - !KeyOf doorman-jellyfin-scope
+  - model: authentik_core.application
+    identifiers:
+      slug: doorman
+    attrs:
+      name: Welcome & Setup
+      group: Media
+      provider: !KeyOf doorman-provider
+      meta_launch_url: https://welcome.${SECRET_DOMAIN}/
+      meta_description: Set up your TV and phone, and ask for more libraries or apps
+      meta_publisher: GDD
+      meta_icon: https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/svg/jellyfin.svg
+      policy_engine_mode: any

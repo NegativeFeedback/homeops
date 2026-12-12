@@ -1,0 +1,16 @@
+---
+# Admin UI over NetBird only. Jellyfin reaches the M3U/EPG/stream endpoints
+# in-cluster; nothing here is exposed to the internet.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/netbird.io/networkresource_v1alpha1.json
+apiVersion: netbird.io/v1alpha1
+kind: NetworkResource
+metadata:
+  name: dispatcharr
+spec:
+  networkRouterRef:
+    name: homeops
+    namespace: network
+  serviceRef:
+    name: dispatcharr
+  groups:
+    - name: tier-admin

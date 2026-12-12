@@ -76,6 +76,9 @@ spec:
           - backendRefs:
             - identifier: app
               port: 9443
+    blueprints:
+      configMaps:
+        - authentik-blueprints-media
     prometheus:
       rules:
         enabled: true

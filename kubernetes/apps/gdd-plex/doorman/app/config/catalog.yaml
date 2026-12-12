@@ -1,0 +1,29 @@
+# Jellyfin libraries doorman knows about. Each entitlement lives on the
+# Jellyfin application in authentik (gdd-security/authentik/app/blueprints/
+# media-onboarding.yaml); "jellyfin" is the library name in Jellyfin.
+# After changing this, run in the pod:  /doorman jellyfin-sso -apply
+serverName: Jellyfin
+contact: Text Zach if anything gets stuck.
+adminEntitlement: jellyfin-admin
+libraries:
+  - entitlement: library-movies
+    jellyfin: Movies
+    title: Movies
+    icon: "🎬"
+  - entitlement: library-shows
+    jellyfin: Shows
+    title: TV Shows
+    icon: "📺"
+  - entitlement: library-music
+    jellyfin: Music
+    title: Music
+    icon: "🎵"
+    description: Albums and playlists
+# Live TV from Dispatcharr (gdd-plex/dispatcharr). Not a library: it turns on
+# Jellyfin's Live TV for the user. Register the tuner and guide once with:
+#   /doorman jellyfin-livetv -tuners <provider connection limit> -apply
+liveTV:
+  entitlement: live-tv
+  title: Live TV
+  icon: "📡"
+  description: Channels and the TV guide. Look for Live TV in the app's menu.

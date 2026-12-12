@@ -6,3 +6,12 @@ resources:
   - ./helmrelease.yaml
   - ./externalsecrets.yaml
   - ./route.yaml
+# Mounted into the worker via blueprints.configMaps; Flux substitution stays
+# on so the blueprint can use the domain variable.
+configMapGenerator:
+  - name: authentik-blueprints-media
+    files:
+      - blueprints/media-onboarding.yaml
+      - blueprints/login-tiers.yaml
+generatorOptions:
+  disableNameSuffixHash: true

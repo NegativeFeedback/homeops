@@ -8,6 +8,8 @@ components:
 resources:
   - ./jellyfin/ks.yaml
   - ./jellyseerr/ks.yaml
+  - ./doorman/ks.yaml
+  - ./dispatcharr/ks.yaml
   - ./musicseerr/ks.yaml
   - ./sonarr/ks.yaml
   - ./radarr/ks.yaml

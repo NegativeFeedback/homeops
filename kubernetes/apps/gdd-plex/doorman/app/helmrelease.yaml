@@ -1,0 +1,116 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app doorman
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  dependsOn:
+    - name: cloudflare-tunnel
+      namespace: network
+  values:
+    controllers:
+      doorman:
+        strategy: RollingUpdate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: git.gddnet.io/negativefeedback/doorman
+              tag: v0.1.0@sha256:1759ba2f940563a54bd2d61851d310e0883c531b3f31f6f15d98ec2e577f3dfa
+            env:
+              TZ: America/Chicago
+              DOORMAN_LISTEN: ":8080"
+              DOORMAN_BASE_URL: https://welcome.${SECRET_DOMAIN}
+              DOORMAN_AUTHENTIK_URL: https://sso.${SECRET_DOMAIN}
+              DOORMAN_OIDC_ISSUER: https://sso.${SECRET_DOMAIN}/application/o/doorman/
+              DOORMAN_OIDC_CLIENT_ID: doorman
+              DOORMAN_JELLYFIN_URL: http://jellyfin.gdd-plex.svc.cluster.local:8096
+              DOORMAN_JELLYFIN_PUBLIC_URL: https://jelly.${SECRET_DOMAIN}
+              DOORMAN_JELLYFIN_SSO_PROVIDER: gddsso
+              DOORMAN_SEERR_URL: https://requests.${SECRET_DOMAIN}
+              DOORMAN_CATALOG: /config/catalog.yaml
+              DOORMAN_LIVETV_M3U_URL: http://dispatcharr.gdd-plex.svc.cluster.local:9191/output/m3u
+              DOORMAN_LIVETV_XMLTV_URL: http://dispatcharr.gdd-plex.svc.cluster.local:9191/output/epg
+              DOORMAN_BRAND_TITLE: GDDNET|SSO
+            envFrom:
+              - secretRef:
+                  name: doorman-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8080
+                  initialDelaySeconds: 5
+                  periodSeconds: 15
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Media
+          gethomepage.dev/name: Welcome
+          gethomepage.dev/icon: jellyfin.svg
+          gethomepage.dev/description: "Onboarding and device setup"
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            group: Media
+            depends-on:
+              - connectivity_cftunnel
+            conditions: ["[STATUS] == 200"]
+            alerts:
+              - type: ntfy
+        hostnames: ["welcome.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: external
+            namespace: kube-system
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      catalog:
+        type: configMap
+        name: doorman-catalog
+        globalMounts:
+          - path: /config
+            readOnly: true
