@@ -154,7 +154,7 @@ spec:
           tailscale:
             image:
               repository: ghcr.io/tailscale/tailscale
-              tag: v1.94.2
+              tag: v1.106.5
             env:
               # Kernel networking: puts tailscale0 in the pod netns so sibling
               # containers (django/queue) reach tailnet 100.x transparently.
