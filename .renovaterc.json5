@@ -31,6 +31,13 @@
   },
   packageRules: [
     {
+      description: "Forgejo runner and its k8s plugin must move together (the plugin speaks the runner's backend protocol); one PR, never automerged",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["data.forgejo.org/forgejo/runner", "git.erwanleboucher.dev/eleboucher/runner-k8s-plugin"],
+      groupName: "forgejo-runner",
+      automerge: false,
+    },
+    {
       description: "Override Helmfile Dependency Name",
       matchDatasources: ["docker"],
       matchManagers: ["helmfile"],

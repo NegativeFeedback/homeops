@@ -30,9 +30,6 @@ spec:
               workdir_parent: shared/workdir
             host:
               workdir_parent: /data/act
-            kubernetes:
-              namespace: gdd-service
-              poll_timeout: 10m
             log:
               level: info
             plugins:
@@ -47,11 +44,11 @@ spec:
               keepalive_time: 10m
               keepalive_timeout: 5m
               labels:
-                - ubuntu-latest:k8s:/config/podspec-default.yaml
-                - ubuntu-24.04:k8spod:/config/podspec-default.yaml
-                - default:k8s:/config/podspec-default.yaml
-                - docker:k8s:/config/podspec-dind.yaml
-                - docker-large:k8s:/config/podspec-dind-large.yaml
+                - ubuntu-latest:k8s:///config/podspec-default.yaml
+                - ubuntu-24.04:k8s:///config/podspec-default.yaml
+                - default:k8s:///config/podspec-default.yaml
+                - docker:k8s:///config/podspec-dind.yaml
+                - docker-large:k8s:///config/podspec-dind-large.yaml
               timeout: 3h
           podspec-default.yaml: |-
             containers:
@@ -237,8 +234,11 @@ spec:
         containers:
           runner:
             image:
-              repository: git.erwanleboucher.dev/eleboucher/runner
-              tag: 12.13.0@sha256:b71959782cea9cbc86eaeb47e5ba32bf8179fbd117dd849e001c9a13807b1a07
+              # Official runner: 13.1+ speaks the backend plugin protocol the
+              # 13.x k8s plugin needs. Keep it on the version the plugin's own
+              # chart pairs with it (Renovate updates the two together).
+              repository: data.forgejo.org/forgejo/runner
+              tag: 13.2.2@sha256:a8543a45fe62bebef0534d5c223cf485d3294e6dd2e42a82dbcbfd40c54a6a22
             command:
               - sh
               - -ec
