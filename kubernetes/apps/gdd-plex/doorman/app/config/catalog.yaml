@@ -3,7 +3,6 @@
 # media-onboarding.yaml); "jellyfin" is the library name in Jellyfin.
 # After changing this, run in the pod:  /doorman jellyfin-sso -apply
 serverName: Jellyfin
-contact: Text Zach if anything gets stuck.
 adminEntitlement: jellyfin-admin
 libraries:
   - entitlement: library-movies

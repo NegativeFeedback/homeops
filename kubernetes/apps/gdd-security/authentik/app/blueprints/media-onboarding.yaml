@@ -733,6 +733,11 @@ entries:
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       client_type: public
       client_id: doorman
+      # Must be explicit: a blueprint-created provider otherwise gets no
+      # grant types and every sign-in fails with invalid_request.
+      grant_types:
+        - authorization_code
+        - refresh_token
       redirect_uris:
         - matching_mode: strict
           url: https://welcome.${SECRET_DOMAIN}/auth/callback
