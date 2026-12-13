@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./externalsecret.yaml
+  - ./netbird.yaml
 configMapGenerator:
   - name: doorman-catalog
     files:

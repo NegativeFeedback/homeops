@@ -1,0 +1,17 @@
+---
+# Puts doorman in the homeops NetBird network so the edge reverse proxy can
+# reach it; welcome.gddnet.io itself is published in
+# terraform/netbird/reverse_proxy.tf (public, doorman does its own OIDC login).
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/netbird.io/networkresource_v1alpha1.json
+apiVersion: netbird.io/v1alpha1
+kind: NetworkResource
+metadata:
+  name: doorman
+spec:
+  networkRouterRef:
+    name: homeops
+    namespace: network
+  serviceRef:
+    name: doorman
+  groups:
+    - name: tier-family
