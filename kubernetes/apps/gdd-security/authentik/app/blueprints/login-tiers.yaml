@@ -64,6 +64,11 @@ entries:
       order: 30
       evaluate_on_plan: false
       re_evaluate_policies: true
+      # "all": authentik's own default-authentication-flow-authenticator-validate-stage
+      # policy is also bound here and passes for every password login. With
+      # "any" it would force MFA on everyone; with "all" MFA runs only when the
+      # tier asks for it (and the login isn't a passkey sign-in).
+      policy_engine_mode: all
 
   # Run the MFA stage only when the policy says so. If the policy errors,
   # failure_result makes MFA required.
@@ -148,6 +153,9 @@ entries:
       pretend_user_exists: true
       show_matched_user: false
       case_insensitive_matching: true
+      # Cloudflare Turnstile on the same page, so bots can't spam reset emails.
+      # The stage (and its keys) was made by hand in the admin UI.
+      captcha_stage: !Find [authentik_stages_captcha.captchastage, [name, cloudflareturnstile]]
 
   - model: authentik_stages_email.emailstage
     id: recovery-email

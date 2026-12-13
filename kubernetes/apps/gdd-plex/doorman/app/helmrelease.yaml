@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: git.gddnet.io/negativefeedback/doorman
-              tag: v0.1.1@sha256:1fa78a0ed21aa07f1a647095247186c4436750eb9be9625f374e1ada6b118503
+              tag: v0.1.3@sha256:ca12d225cbc41577cdc71e6c16aea5a6c1ed2d027e76a71c4738e81d04b6a008
             env:
               TZ: America/Chicago
               DOORMAN_LISTEN: ":8080"

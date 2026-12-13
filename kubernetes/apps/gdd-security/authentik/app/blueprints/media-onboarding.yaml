@@ -311,9 +311,10 @@ entries:
       send_once: true
 
   # Account events worth a push: new accounts, password resets and changes,
-  # lockouts and unlocks, request decisions, deleted accounts, suspicious
-  # requests. New requests aren't here: the request rule below already pushes
-  # those to the reviewer.
+  # lockouts and unlocks, new requests and their decisions, deleted accounts,
+  # suspicious requests. New requests are here because the request rule's own
+  # notification only fires when the exact requested object is a rule target;
+  # a library (a child binding under Jellyfin) matches no rule, so it never sends.
   - model: authentik_policies_expression.expressionpolicy
     id: match-account-alerts
     identifiers:
@@ -337,6 +338,7 @@ entries:
             "authenticator_locked",
             "authenticator_unlocked",
             "suspicious_request",
+            "access_request_created",
             "access_request_approved",
             "access_request_denied",
             "access_request_revoked",
@@ -697,6 +699,14 @@ entries:
       target: !KeyOf enroll-flow
       stage: !KeyOf enroll-write
       order: 30
+  # Cloudflare Turnstile after the form, before the account is created. The
+  # stage (and its keys) was made by hand in the admin UI.
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enroll-flow
+      stage: !Find [authentik_stages_captcha.captchastage, [name, cloudflareturnstile]]
+    attrs:
+      order: 25
   - model: authentik_flows.flowstagebinding
     identifiers:
       target: !KeyOf enroll-flow
