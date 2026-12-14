@@ -1,0 +1,1352 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# Who gets which app.
+#
+#   Default for every user (invited or signed up on the login page):
+#     Jellyfin Movies + TV Shows, Seerr, Table Top Tracker, Welcome.
+#     That's the media-users group; the old sso group keeps what it had.
+#   Everything else is requestable from the Welcome page / "Request access":
+#     "Media libraries and apps"  - Zach or media-admin approve
+#     "Admin apps"                - only Zach approves
+#
+# An app with no binding is open to every signed-in user, so every app is
+# bound to a group here. Group *membership* is not set by this blueprint (it
+# would wipe manual changes on every apply); the existing users were added
+# once by hand. Approved requests are per-user bindings, not groups.
+version: 1
+metadata:
+  name: GDD app access
+  labels:
+    blueprints.goauthentik.io/description: Every app bound to a group; defaults and requestable apps
+entries:
+  # ------------------------------------------------ groups for ungated apps
+  - model: authentik_core.group
+    identifiers:
+      name: infra-netbird
+    attrs:
+      attributes:
+        description: Access to edge
+  - model: authentik_core.group
+    identifiers:
+      name: infra-pangolin
+    attrs:
+      attributes:
+        description: Access to pangolin
+  - model: authentik_core.group
+    identifiers:
+      name: infra-dockhand
+    attrs:
+      attributes:
+        description: Access to dockhand
+  - model: authentik_core.group
+    identifiers:
+      name: service-forgejo
+    attrs:
+      attributes:
+        description: Access to forgejo
+  - model: authentik_core.group
+    identifiers:
+      name: service-zipline
+    attrs:
+      attributes:
+        description: Access to zipline
+  - model: authentik_core.group
+    identifiers:
+      name: service-homarr
+    attrs:
+      attributes:
+        description: Access to homarr
+  - model: authentik_core.group
+    identifiers:
+      name: service-romm
+    attrs:
+      attributes:
+        description: Access to romm
+  - model: authentik_core.group
+    identifiers:
+      name: service-it-tools
+    attrs:
+      attributes:
+        description: Access to it-tools
+  - model: authentik_core.group
+    identifiers:
+      name: service-open-webui
+    attrs:
+      attributes:
+        description: Access to open-webui
+  - model: authentik_core.group
+    identifiers:
+      name: service-sparky-fitness
+    attrs:
+      attributes:
+        description: Access to sparky-fitness
+  - model: authentik_core.group
+    identifiers:
+      name: service-trek
+    attrs:
+      attributes:
+        description: Access to trek
+  - model: authentik_core.group
+    identifiers:
+      name: service-gamepanel
+    attrs:
+      attributes:
+        description: Access to gamepanel
+  - model: authentik_core.group
+    identifiers:
+      name: service-velxio
+    attrs:
+      attributes:
+        description: Access to velxio
+  - model: authentik_core.group
+    identifiers:
+      name: service-bambuddy
+    attrs:
+      attributes:
+        description: Access to bambuddy
+  - model: authentik_core.group
+    identifiers:
+      name: service-inventree
+    attrs:
+      attributes:
+        description: Access to inven-tree
+
+  # ------------------------------------------------ bind each app to its group
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, edge]]
+      group: !Find [authentik_core.group, [name, infra-netbird]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, headlamp]]
+      group: !Find [authentik_core.group, [name, infra-kube]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, pangolin]]
+      group: !Find [authentik_core.group, [name, infra-pangolin]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, dockhand]]
+      group: !Find [authentik_core.group, [name, infra-dockhand]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, testsshhhhhhhh]]
+      group: !Find [authentik_core.group, [name, infra-rdp]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, tracearr]]
+      group: !Find [authentik_core.group, [name, media-admin]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, forgejo]]
+      group: !Find [authentik_core.group, [name, service-forgejo]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, zipline]]
+      group: !Find [authentik_core.group, [name, service-zipline]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, homarr]]
+      group: !Find [authentik_core.group, [name, service-homarr]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, romm]]
+      group: !Find [authentik_core.group, [name, service-romm]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, it-tools]]
+      group: !Find [authentik_core.group, [name, service-it-tools]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, open-webui]]
+      group: !Find [authentik_core.group, [name, service-open-webui]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, sparky-fitness]]
+      group: !Find [authentik_core.group, [name, service-sparky-fitness]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, trek]]
+      group: !Find [authentik_core.group, [name, service-trek]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, gamepanel]]
+      group: !Find [authentik_core.group, [name, service-gamepanel]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, velxio]]
+      group: !Find [authentik_core.group, [name, service-velxio]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, bambuddy]]
+      group: !Find [authentik_core.group, [name, service-bambuddy]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, inven-tree]]
+      group: !Find [authentik_core.group, [name, service-inventree]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, nextcloud]]
+      group: !Find [authentik_core.group, [name, service-nextcloud]]
+    attrs:
+      order: 0
+
+  # ---------------------------------------------------------- default apps
+  # Table Top Tracker and Welcome: every user. authentik Admins covers Zach,
+  # who isn't in sso or media-users.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, ttt]]
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, ttt]]
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, ttt]]
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+    attrs:
+      order: 20
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, doorman]]
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, doorman]]
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, doorman]]
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+    attrs:
+      order: 20
+
+  # ------------------------------------------------- public sign-up defaults
+  # The "Sign up" link on the login page (main-sso-enrollment, made by hand)
+  # gives the same defaults as an invite: media-users, nothing else.
+  # The write stage is shared with social-login enrollment.
+  - model: authentik_stages_user_write.userwritestage
+    identifiers:
+      name: default-source-enrollment-write
+    attrs:
+      create_users_group: !Find [authentik_core.group, [name, media-users]]
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: add default groups enrollment
+    attrs:
+      expression: |
+        # New sign-ups get media-users only (set by the write stage). Everything
+        # else, including Music and Live TV, is requested from Welcome.
+        request.context["flow_plan"].context["groups"] = []
+        return True
+
+  # --------------------------------------------------------- request rules
+  # Normal apps share the media rule (media-onboarding.yaml) so media-admin
+  # can approve them. Admin apps get their own rule that only Zach reviews.
+  - model: authentik_requests.requestrule
+    id: admin-rule
+    identifiers:
+      name: Admin apps
+    attrs:
+      request_flow: !Find [authentik_flows.flow, [slug, media-request]]
+      min_reviewers: 1
+      notification_mode: direct
+      notification_transports:
+        - !Find [authentik_events.notificationtransport, [name, ntfy (media)]]
+        - !Find [authentik_events.notificationtransport, [name, default-local-transport]]
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf admin-rule
+      user: !Find [authentik_core.user, [username, negativefeedback]]
+    attrs:
+      order: 0
+
+  # Requestable, approved by Zach or media-admin.
+  - model: authentik_requests.requestrulebinding
+    id: rrb-booklore
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, booklore]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-booklore
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-booklore
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-romm
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, romm]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-romm
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-romm
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-gamepanel
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, gamepanel]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-gamepanel
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-gamepanel
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-donetick
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, donetick]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-donetick
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-donetick
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-tandoor
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, tandoor]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-tandoor
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-tandoor
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-home-assistant
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, home-assistant]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-home-assistant
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-home-assistant
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-homebox
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, homebox]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-homebox
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-homebox
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-paperless
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, paperless]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-paperless
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-paperless
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-paperless-proxy
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, paperless-proxy]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-paperless-proxy
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-paperless-proxy
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-photos
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, photos]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-photos
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-photos
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-meowmeowgood
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, meowmeowgood]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-meowmeowgood
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-meowmeowgood
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-actual
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, actual]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-actual
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-actual
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-nextcloud
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, nextcloud]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-nextcloud
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-nextcloud
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-open-webui
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, open-webui]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-open-webui
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-open-webui
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-sparky-fitness
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, sparky-fitness]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-sparky-fitness
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-sparky-fitness
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-trek
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, trek]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-trek
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-trek
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-homarr
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, homarr]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-homarr
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-homarr
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-it-tools
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, it-tools]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-it-tools
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-it-tools
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-zipline
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, zipline]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-zipline
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-zipline
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-velxio
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, velxio]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-velxio
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-velxio
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-snipeit
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, snipeit]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-snipeit
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-snipeit
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-inven-tree
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, inven-tree]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-inven-tree
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-inven-tree
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-bambuddy
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, bambuddy]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-bambuddy
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-bambuddy
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-acess
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, acess]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-acess
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-acess
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+
+  # Requestable, approved only by Zach. Granting one of these also puts the
+  # user in the MFA login tier (login-tiers.yaml checks this rule's targets).
+  - model: authentik_requests.requestrulebinding
+    id: rrb-forgejo
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, forgejo]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-forgejo
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-forgejo
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-edge
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, edge]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-edge
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-edge
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-headlamp
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, headlamp]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-headlamp
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-headlamp
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-headlamp-proxy
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, headlamp-proxy]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-headlamp-proxy
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-headlamp-proxy
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-pangolin
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, pangolin]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-pangolin
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-pangolin
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-kubernetes
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, kubernetes]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-kubernetes
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-kubernetes
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-kube-apiserver
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, kube-apiserver]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-kube-apiserver
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-kube-apiserver
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-omni
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, omni]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-omni
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-omni
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-rook
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, rook]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-rook
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-rook
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-terrakube
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, terrakube]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-terrakube
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-terrakube
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-grafana
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, grafana]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-grafana
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-grafana
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-boundary
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, boundary]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-boundary
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-boundary
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-cloudflare
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, cloudflare]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-cloudflare
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-cloudflare
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-hashicorp-hcp
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, hashicorp-hcp]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-hashicorp-hcp
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-hashicorp-hcp
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-vault
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, vault]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-vault
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-vault
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-pgadmin
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, pgadmin]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-pgadmin
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-pgadmin
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-tailscale
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, tailscale]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-tailscale
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-tailscale
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-testsshhhhhhhh
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, testsshhhhhhhh]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-testsshhhhhhhh
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-testsshhhhhhhh
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-testwindows
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, testwindows]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-testwindows
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-testwindows
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-dockhand
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, dockhand]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-dockhand
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-dockhand
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-wazuh
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, wazuh]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-wazuh
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-wazuh
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-openstatus
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, openstatus]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-openstatus
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-openstatus
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-lidarr
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, lidarr]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-lidarr
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-lidarr
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-prowlarr
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, prowlarr]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-prowlarr
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-prowlarr
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-radarr
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, radarr]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-radarr
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-radarr
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-sonarr
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, sonarr]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-sonarr
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-sonarr
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-tidarr
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, tidarr]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-tidarr
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-tidarr
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-tracearr
+    identifiers:
+      rule: !KeyOf admin-rule
+      target: !Find [authentik_core.application, [slug, tracearr]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-tracearr
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-tracearr
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10

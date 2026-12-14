@@ -13,5 +13,6 @@ configMapGenerator:
     files:
       - blueprints/media-onboarding.yaml
       - blueprints/login-tiers.yaml
+      - blueprints/app-access.yaml
 generatorOptions:
   disableNameSuffixHash: true

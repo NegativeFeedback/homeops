@@ -51,7 +51,18 @@ entries:
         # No groups at all is unusual; treat it as privileged rather than guess.
         if not names:
             return True
-        return not names.issubset(MEDIA_GROUPS)
+        if not names.issubset(MEDIA_GROUPS):
+            return True
+        # An approved request for an admin app is a user binding, not a group,
+        # so check those too (rule "Admin apps" in app-access.yaml).
+        from authentik.enterprise.requests.models import RequestRule
+        from authentik.policies.models import PolicyBinding
+        rule = RequestRule.objects.filter(name="Admin apps").first()
+        if rule is None:
+            return False
+        return PolicyBinding.objects.filter(
+            user=user, enabled=True, target__in=[t.pk for t in rule.targets.all()]
+        ).exists()
 
   # The existing MFA step of the default flow, declared here so the policy
   # below can be bound to it (policy bindings need !KeyOf, not !Find).
