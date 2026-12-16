@@ -50,7 +50,7 @@ spec:
               ADMIN_ADDR: ":8081"
               BOTS_ADDR: ":8082"
               BASE_URL: https://bigracks.gddnet.io
-              OIDC_ISSUER: https://sso.gddnet.io/application/o/bigracks/
+              OIDC_ISSUER: https://sso.gddnet.io/application/o/big-racks/
               OIDC_GAME_REDIRECT_BASE: https://bigracks.gddnet.io
               OIDC_ADMIN_REDIRECT_BASE: https://bigracks-admin.gddnet.io
               OIDC_BOTS_REDIRECT_BASE: https://bigracks-bots.gddnet.io
