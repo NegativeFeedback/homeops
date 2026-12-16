@@ -1,0 +1,40 @@
+---
+# Game: playtesters. Admin console and bot panel: admins only.
+apiVersion: netbird.io/v1alpha1
+kind: NetworkResource
+metadata:
+  name: bigracks
+spec:
+  networkRouterRef:
+    name: homeops
+    namespace: network
+  serviceRef:
+    name: bigracks-app
+  groups:
+    - name: tier-users
+---
+apiVersion: netbird.io/v1alpha1
+kind: NetworkResource
+metadata:
+  name: bigracks-admin
+spec:
+  networkRouterRef:
+    name: homeops
+    namespace: network
+  serviceRef:
+    name: bigracks-admin
+  groups:
+    - name: tier-admin
+---
+apiVersion: netbird.io/v1alpha1
+kind: NetworkResource
+metadata:
+  name: bigracks-bots
+spec:
+  networkRouterRef:
+    name: homeops
+    namespace: network
+  serviceRef:
+    name: bigracks-bots
+  groups:
+    - name: tier-admin

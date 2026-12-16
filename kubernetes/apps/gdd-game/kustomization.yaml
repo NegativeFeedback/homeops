@@ -11,6 +11,7 @@ resources:
   - ./ogamex/ks.yaml
   - ./itrack/ks.yaml
   - ./ttt/ks.yaml
+  - ./bigracks/ks.yaml
 
 patches:
   - patch: |-

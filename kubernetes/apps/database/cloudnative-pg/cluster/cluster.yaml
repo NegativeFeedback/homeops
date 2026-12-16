@@ -79,6 +79,11 @@ spec:
         login: true
         passwordSecret:
           name: ttt-db-secret
+      - name: gdd-game-bigracks-user
+        ensure: present
+        login: true
+        passwordSecret:
+          name: bigracks-db-secret
 
   monitoring:
     enablePodMonitor: true
