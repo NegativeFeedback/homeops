@@ -28,7 +28,7 @@ spec:
           migrate:
             image: &image
               repository: git.gddnet.io/negativefeedback/bigracks
-              tag: v0.1.0@sha256:d62adade7410ab45fe7cb2d92de308994ac6b9d5d6b2984be2e86c89b839ab80
+              tag: v0.1.0@sha256:b172117118ef8394cdb1e2cfb62e68cf38020e1ae5e321b92e67f2e4d299ff9d
             command: ["./migrate", "up"]
             envFrom: &envFrom
               - secretRef:
