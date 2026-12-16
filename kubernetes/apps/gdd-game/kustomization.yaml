@@ -6,9 +6,9 @@ namespace: gdd-game
 components:
   - ../../components/common
 resources:
-  - ./dcs-server/ks.yaml
-  - ./ogamex-db/ks.yaml
-  - ./ogamex/ks.yaml
+#  - ./dcs-server/ks.yaml
+#  - ./ogamex-db/ks.yaml
+#  - ./ogamex/ks.yaml
   - ./itrack/ks.yaml
   - ./ttt/ks.yaml
   - ./bigracks/ks.yaml
