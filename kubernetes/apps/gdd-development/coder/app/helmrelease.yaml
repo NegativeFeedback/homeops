@@ -1,0 +1,74 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: coder
+spec:
+  interval: 1h
+  url: https://helm.coder.com/v2
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+# Upstream Coder. github.com/DrKyro/coder is this plus a Zeabur entrypoint that
+# maps PORT/POSTGRES_URI onto CODER_* vars, so the vars are set here directly.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app coder
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: coder
+      version: "2.40.2"
+      sourceRef:
+        kind: HelmRepository
+        name: coder
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    coder:
+      image:
+        repo: ghcr.io/coder/coder
+        tag: v2.40.2
+        digest: sha256:16a783a01a206a836e1fce306786b49f54c75b772aeb0fe98cc95853d033fdb5
+      annotations:
+        reloader.stakater.com/auto: "true"
+      envUseClusterAccessURL: false
+      env:
+        - { name: TZ, value: America/Chicago }
+        - { name: CODER_ACCESS_URL, value: https://coder.gddnet.io }
+        - { name: CODER_TELEMETRY_ENABLE, value: "false" }
+        - { name: CODER_PROMETHEUS_ENABLE, value: "true" }
+        # Authentik OIDC: provider/app "coder" made by hand (slug coder).
+        # Client ID/secret come from coder-secret.
+        - { name: CODER_OIDC_ISSUER_URL, value: https://sso.gddnet.io/application/o/coder/ }
+        - { name: CODER_OIDC_SCOPES, value: "openid,profile,email" }
+        - { name: CODER_OIDC_ALLOW_SIGNUPS, value: "true" }
+        # Authentik sends email_verified=false unless told otherwise.
+        - { name: CODER_OIDC_IGNORE_EMAIL_VERIFIED, value: "true" }
+        - { name: CODER_OIDC_USERNAME_FIELD, value: preferred_username }
+        - { name: CODER_OIDC_SIGN_IN_TEXT, value: Log in with Authentik }
+        - { name: CODER_OIDC_ICON_URL, value: https://sso.gddnet.io/static/dist/assets/icons/icon.svg }
+      envFrom:
+        - secretRef:
+            name: coder-db
+        - secretRef:
+            name: coder-secret
+      # Workspaces run as pods/PVCs/deployments in this namespace.
+      serviceAccount:
+        workspacePerms: true
+        enableDeployments: true
+      securityContext:
+        capabilities: { drop: ["ALL"] }
+      resources:
+        requests: { cpu: 100m, memory: 512Mi }
+        limits: { memory: 2Gi }
+      service:
+        type: ClusterIP
+      ingress:
+        enable: false

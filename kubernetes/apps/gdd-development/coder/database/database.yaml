@@ -1,0 +1,49 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: coder
+  namespace: database
+spec:
+  cluster:
+    name: postgres
+  name: gdd-development-coder
+  owner: gdd-development-coder-user
+  ensure: present
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: coder-db-password
+  namespace: database
+spec:
+  length: 48
+  digits: 10
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+# The username here must match the managed role in the CNPG cluster spec
+# exactly, or CNPG stops reconciling every managed role.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: coder-db-secret
+  namespace: database
+spec:
+  refreshInterval: "0"
+  target:
+    name: coder-db-secret
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        username: gdd-development-coder-user
+        password: "{{ .password | toString }}"
+        CODER_PG_CONNECTION_URL: "postgres://gdd-development-coder-user:{{ .password | toString }}@postgres-rw.database.svc.cluster.local:5432/gdd-development-coder?sslmode=require"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: coder-db-password

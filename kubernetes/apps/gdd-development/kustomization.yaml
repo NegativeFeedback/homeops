@@ -6,4 +6,5 @@ namespace: gdd-development
 components:
   - ../../components/common
 resources:
+  - ./coder/ks.yaml
   - ./forgejo/ks.yaml
