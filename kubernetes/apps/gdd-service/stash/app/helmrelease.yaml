@@ -36,6 +36,9 @@ spec:
               STASH_GENERATED: /generated/
               STASH_METADATA: /metadata/
               STASH_CACHE: /cache/
+              # NetBird proxy rewrites Host to the ClusterIP; without this Stash
+              # builds image URLs like https://10.x.x.x:9999/... that browsers can't reach.
+              STASH_EXTERNAL_HOST: https://stash.int.gddnet.io
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: false
