@@ -28,7 +28,7 @@ spec:
           migrate:
             image: &image
               repository: git.gddnet.io/negativefeedback/bigracks
-              tag: v0.1.10@sha256:50c108fd44b15258d6e2dcee25878011fe7b085e8c1379e05a7a7d3d4e20dd47
+              tag: v0.1.11@sha256:7e68b481d1582c61b7cd98cf71e38236c55e0bad7583071a485eca3fdbdae77e
             command: ["./migrate", "up"]
             envFrom: &envFrom
               - secretRef:
@@ -60,6 +60,8 @@ spec:
               OIDC_ADMIN_ROLE: super
               OIDC_TRUST_EMAIL: "true"
               OIDC_LABEL: Log in with Authentik
+              # Authentik is the only way in: no passwords, no guest play, no default admin.
+              OIDC_ONLY: "true"
               # Read by the bot runner only: fill the empty world with bots once.
               BOTS_SEED: all
             envFrom: *envFrom
