@@ -1,0 +1,115 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/ocirepository-source-v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: fluxer
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 2026.1223.200053
+  url: oci://ghcr.io/fluxerapp/charts/fluxer
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fluxer
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: fluxer
+  install:
+    timeout: 20m
+    remediation:
+      retries: -1
+  upgrade:
+    timeout: 20m
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    domain: chat.gddnet.io
+
+    # TLS is terminated by the NetBird reverse proxy, which talks plain HTTP
+    # to fluxer:8080 via the NetworkResource. No Ingress/HTTPRoute from the chart.
+    edge:
+      mode: proxy
+      trustedProxies: private_ranges
+    ingress:
+      enabled: false
+    httpRoute:
+      enabled: false
+
+    # Passwords/tokens (SOPS). Everything else Fluxer generates on first start
+    # and keeps in secrets.env on the data volume.
+    existingSecret: fluxer-secret
+    extraEnv:
+      - name: FLUXER_SSO_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: fluxer-authentik-oauth
+            key: FLUXER_SSO_CLIENT_ID
+      - name: FLUXER_SSO_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: fluxer-authentik-oauth
+            key: FLUXER_SSO_CLIENT_SECRET
+
+    config:
+      TZ: America/Chicago
+      FLUXER_UPDATE_CHECK: "true"
+
+      # Authentik OIDC (provider created by authentik-operator, see authentik.yaml)
+      FLUXER_SSO_ENABLED: "true"
+      FLUXER_SSO_ISSUER: https://sso.gddnet.io/application/o/fluxer/
+      FLUXER_SSO_DISPLAY_NAME: Authentik
+      FLUXER_SSO_SCOPE: openid email profile
+      FLUXER_SSO_AUTO_PROVISION: "true"
+      FLUXER_SSO_ENFORCED: "false"
+
+      # Admin panel SSO: FLUXER_ADMIN_SSO_ISSUER/_CLIENT_ID/_CLIENT_SECRET live in
+      # fluxer-secret (all three or none, or the admin service won't start).
+      FLUXER_ADMIN_SSO_DISPLAY_NAME: Authentik
+
+      # Email via the in-cluster relay
+      FLUXER_EMAIL_DELIVERY: smtp
+      FLUXER_EMAIL_SMTP_HOST: smtp-relay.network.svc.cluster.local
+      FLUXER_EMAIL_SMTP_PORT: "2525"
+      FLUXER_EMAIL_SMTP_TLS_MODE: none
+      FLUXER_EMAIL_FROM_EMAIL: noreply@gddnet.io
+
+      # Safety features
+      FLUXER_BREACHED_PASSWORD_CHECK_ENABLED: "true"
+      FLUXER_BLOCKLIST_FEEDS_ENABLED: "true"
+
+    # Bundled LiveKit. Clients reach it through the NetBird edge proxy
+    # (L4 services 7881/tcp + 7882/udp on edge.gddnet.io -> fluxer-voice),
+    # so LiveKit advertises the edge's public IP in its ICE candidates.
+    voice:
+      mode: bundled
+      expose: loadBalancer
+      publicIP: 172.245.224.188
+      service:
+        loadBalancerIP: 10.0.32.40
+        annotations:
+          lbipam.cilium.io/ips: 10.0.32.40
+
+    # Bundled PostgreSQL 17, Meilisearch, NATS; uploads on the filesystem.
+    persistence:
+      existingClaim: fluxer
+    backup:
+      schedule: daily
+      keep: 7
+      hour: 9 # UTC (03:00 America/Chicago)
+
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        memory: 4Gi

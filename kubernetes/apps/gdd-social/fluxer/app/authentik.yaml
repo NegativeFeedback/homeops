@@ -1,0 +1,31 @@
+---
+# Not attached to a Gateway: chat.gddnet.io is served by the NetBird reverse proxy.
+# This route only carries authentik-operator annotations, which create the
+# Authentik OAuth2 provider/app and the fluxer-authentik-oauth Secret.
+# Access is bound in authentik/app/blueprints/fluxer.yaml. The admin-panel
+# provider (fluxer-admin) is created by hand in Authentik; its issuer, client ID
+# and secret go in secret.sops.yaml as FLUXER_ADMIN_SSO_*.
+#
+# User sign-in (web, desktop and mobile apps): issuer .../application/o/fluxer/
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: fluxer
+  annotations:
+    authentik.gddnet.io/enabled: "true"
+    authentik.gddnet.io/mode: oauth2
+    authentik.gddnet.io/name: Fluxer
+    authentik.gddnet.io/category: Social
+    authentik.gddnet.io/icon: "https://fluxerstatic.com/marketing/branding/symbol-color.svg"
+    authentik.gddnet.io/description: "Chat, voice and communities"
+    authentik.gddnet.io/publisher: Fluxer
+    authentik.gddnet.io/url: "https://chat.gddnet.io"
+    authentik.gddnet.io/oauth-redirect-uris: "https://chat.gddnet.io/auth/sso/callback"
+    authentik.gddnet.io/oauth-secret-keys: "FLUXER_SSO_CLIENT_ID,FLUXER_SSO_CLIENT_SECRET"
+spec:
+  hostnames:
+    - chat.gddnet.io
+  rules:
+    - backendRefs:
+        - name: fluxer
+          port: 8080

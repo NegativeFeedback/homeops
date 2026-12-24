@@ -1,0 +1,30 @@
+---
+# Web (HTTP service on the NetBird reverse proxy: chat.gddnet.io -> :8080)
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/netbird.io/networkresource_v1alpha1.json
+apiVersion: netbird.io/v1alpha1
+kind: NetworkResource
+metadata:
+  name: fluxer
+spec:
+  networkRouterRef:
+    name: homeops
+    namespace: network
+  serviceRef:
+    name: fluxer
+  groups:
+    - name: tier-users
+---
+# Voice (L4 TCP 7881 + UDP 7882 services on the NetBird reverse proxy -> LiveKit)
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/netbird.io/networkresource_v1alpha1.json
+apiVersion: netbird.io/v1alpha1
+kind: NetworkResource
+metadata:
+  name: fluxer-voice
+spec:
+  networkRouterRef:
+    name: homeops
+    namespace: network
+  serviceRef:
+    name: fluxer-voice
+  groups:
+    - name: tier-users

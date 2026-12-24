@@ -6,4 +6,5 @@ namespace: gdd-social
 components:
   - ../../components/common
 resources:
+  - ./fluxer/ks.yaml
   - ./synapse/ks.yaml

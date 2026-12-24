@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# Fluxer (chat.gddnet.io). The "fluxer" OAuth2 provider/app is created by
+# authentik-operator from gdd-social/fluxer/app/authentik.yaml; "fluxer-admin"
+# is created by hand. This blueprint adds the fluxer_id scope mapping (select it
+# on the fluxer-admin provider), the groups, and access to the fluxer app.
+# Kept separate from app-access.yaml so it can't break that blueprint while
+# the apps don't exist yet (it simply retries on the next apply).
+#
+# Admin panel SSO: set the Authentik user attribute  fluxer_id: "<Fluxer user ID>"
+# on each admin (Directory > Users > Edit > Attributes). Only Authentik admins can
+# edit attributes, which is what Fluxer requires of this claim.
+version: 1
+metadata:
+  name: GDD Fluxer
+  labels:
+    blueprints.goauthentik.io/description: Fluxer fluxer_id claim and app access
+entries:
+  # Merged into the "profile" scope, which is what Fluxer's admin panel requests.
+  - model: authentik_providers_oauth2.scopemapping
+    identifiers:
+      name: "Fluxer: fluxer_id"
+    attrs:
+      scope_name: profile
+      description: Fluxer account ID for admin panel sign-in
+      expression: |
+        fluxer_id = request.user.attributes.get("fluxer_id")
+        if not fluxer_id:
+            return {}
+        return {"fluxer_id": str(fluxer_id)}
+
+  - model: authentik_core.group
+    identifiers:
+      name: service-fluxer
+    attrs:
+      attributes:
+        description: Access to fluxer
+  - model: authentik_core.group
+    identifiers:
+      name: infra-fluxer-admin
+    attrs:
+      attributes:
+        description: Access to the fluxer admin panel
+
+  # Chat sign-in: service-fluxer, Zach, and requestable like trek.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, fluxer]]
+      group: !Find [authentik_core.group, [name, service-fluxer]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, fluxer]]
+      user: !Find [authentik_core.user, [username, negativefeedback]]
+    attrs:
+      order: 10
+  - model: authentik_requests.requestrulebinding
+    id: rrb-fluxer
+    identifiers:
+      rule: !Find [authentik_requests.requestrule, [name, Media libraries and apps]]
+      target: !Find [authentik_core.application, [slug, fluxer]]
+    attrs:
+      expiry_pending: days=14
+      expiry_granted_max: days=36500
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-fluxer
+      group: !Find [authentik_core.group, [name, media-users]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf rrb-fluxer
+      group: !Find [authentik_core.group, [name, sso]]
+    attrs:
+      order: 10
