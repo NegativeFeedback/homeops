@@ -31,7 +31,7 @@ spec:
           server:
             image:
               repository: inventree/inventree
-              tag: 1.7.5@sha256:c5d91525cec6c91d11057068993601fb8769ca7bdebe999f06ba7e93af4bec5a
+              tag: 1.7.8@sha256:01d8279b07bf3aa61c9f56f54fbd43f7ea73814ab14185e7ae86c61fcdb0d3f7
             env: &env
               TZ: America/Chicago
               INVENTREE_DB_ENGINE: postgresql
@@ -98,7 +98,7 @@ spec:
           worker:
             image:
               repository: inventree/inventree
-              tag: 1.7.5@sha256:c5d91525cec6c91d11057068993601fb8769ca7bdebe999f06ba7e93af4bec5a
+              tag: 1.7.8@sha256:01d8279b07bf3aa61c9f56f54fbd43f7ea73814ab14185e7ae86c61fcdb0d3f7
             args: [invoke, worker]
             env:
               <<: *env
