@@ -88,7 +88,9 @@ locals {
       current-context: in-cluster
       KCFG
         chmod 600 ~/.kube/config
-        if [ -n "$REPO_DIR" ] && [ -d "$REPO_DIR" ] && [ ! -e "$REPO_DIR/kubeconfig" ]; then
+        # Only into a real clone: git-clone skips non-empty dirs, so a link in
+        # an empty dir (failed clone) would block the next clone.
+        if [ -n "$REPO_DIR" ] && [ -d "$REPO_DIR/.git" ] && [ ! -e "$REPO_DIR/kubeconfig" ]; then
           ln -s ~/.kube/config "$REPO_DIR/kubeconfig"
         fi
       fi

@@ -413,6 +413,11 @@ resource "kubernetes_deployment_v1" "main" {
             name  = "CODER_AGENT_TOKEN"
             value = coder_agent.main.token
           }
+          # No Docker daemon in workspaces; stop the agent polling for one.
+          env {
+            name  = "CODER_AGENT_DEVCONTAINERS_ENABLE"
+            value = "false"
+          }
           resources {
             requests = {
               cpu    = "250m"

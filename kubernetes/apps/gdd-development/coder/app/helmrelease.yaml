@@ -47,7 +47,10 @@ spec:
         # Authentik OIDC: provider/app "coder" made by hand (slug coder).
         # Client ID/secret come from coder-secret.
         - { name: CODER_OIDC_ISSUER_URL, value: https://sso.gddnet.io/application/o/coder/ }
-        - { name: CODER_OIDC_SCOPES, value: "openid,profile,email" }
+        # offline_access gets a refresh token. Without it Coder ends the
+        # session when Authentik's 5-minute access token expires.
+        - { name: CODER_OIDC_SCOPES, value: "openid,profile,email,offline_access" }
+        - { name: CODER_SESSION_DURATION, value: 168h }
         - { name: CODER_OIDC_ALLOW_SIGNUPS, value: "true" }
         # Authentik sends email_verified=false unless told otherwise.
         - { name: CODER_OIDC_IGNORE_EMAIL_VERIFIED, value: "true" }

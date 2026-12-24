@@ -9,6 +9,8 @@
 #   ./push.sh --check      # build + `tofu validate` only, push nothing
 set -euo pipefail
 cd "$(dirname "$0")"
+# Git Bash on Windows would rewrite "/icon/x.svg" into a Windows path.
+export MSYS2_ARG_CONV_EXCL="/icon/"
 
 declare -A DISPLAY=(
   [homeops]="HomeOps (Kubernetes/Flux)"
@@ -23,7 +25,7 @@ declare -A ICON=(
   [go]="/icon/go.svg"
   [node]="/icon/nodejs.svg"
   [python]="/icon/python.svg"
-  [iot]="/icon/esphome.svg"
+  [iot]="/icon/memory.svg"
   [general]="/icon/terminal.svg"
 )
 
