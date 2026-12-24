@@ -54,6 +54,11 @@ spec:
         - { name: CODER_OIDC_USERNAME_FIELD, value: preferred_username }
         - { name: CODER_OIDC_SIGN_IN_TEXT, value: Log in with Authentik }
         - { name: CODER_OIDC_ICON_URL, value: https://sso.gddnet.io/static/dist/assets/icons/icon.svg }
+        # Authentik is the only login. Who may sign up is decided by the
+        # Authentik application's bindings; new users join as members.
+        - { name: CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE, value: "false" }
+        - { name: CODER_OAUTH2_GITHUB_ALLOW_SIGNUPS, value: "false" }
+        - { name: CODER_DISABLE_PASSWORD_AUTH, value: "true" }
       envFrom:
         - secretRef:
             name: coder-db

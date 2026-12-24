@@ -1,0 +1,51 @@
+---
+# ServiceAccount for workspaces from the Coder "homeops" template
+# (templates/homeops, parameter "Cluster access: Read-only + Flux reconcile").
+# view: read everything except Secrets (Flux CRDs aggregate into it).
+# coder-homeops-flux: patch Flux objects, which is all that
+# `flux reconcile|suspend|resume` needs. No other write access.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: coder-homeops
+  namespace: gdd-development
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: coder-homeops-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: coder-homeops
+    namespace: gdd-development
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: coder-homeops-flux
+rules:
+  - apiGroups:
+      - source.toolkit.fluxcd.io
+      - kustomize.toolkit.fluxcd.io
+      - helm.toolkit.fluxcd.io
+      - notification.toolkit.fluxcd.io
+      - image.toolkit.fluxcd.io
+    resources: ["*"]
+    verbs: ["get", "list", "watch", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: coder-homeops-flux
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: coder-homeops-flux
+subjects:
+  - kind: ServiceAccount
+    name: coder-homeops
+    namespace: gdd-development
