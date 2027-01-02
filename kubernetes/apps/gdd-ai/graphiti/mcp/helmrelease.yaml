@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: docker.io/zepai/knowledge-graph-mcp
-              tag: 1.1.5-standalone
+              tag: 2.0.0-standalone
             args: ["uv", "run", "--no-sync", "main.py", "--config", "/config/config.yaml"]
             env:
               TZ: America/Chicago
